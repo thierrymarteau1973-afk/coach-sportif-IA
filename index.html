@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="amber">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Coach Sportif IA : application web progressive optimisée pour personnes malvoyantes et photophobes. Préparation mentale, Pilates, musculation, callisthénie et étirements doux avec voix française fluide et naturelle.">
+  <meta name="theme-color" content="#141210">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Coach Sportif IA">
+
+  <title>Coach Sportif IA — Entraînement Vocal Confort Photophobe</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <!-- Atkinson Hyperlegible : police conçue par le Braille Institute pour une lisibilité maximale sans fatigue visuelle -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- Zones ARIA silencieuses pour lecteurs d'écran (VoiceOver / TalkBack / NVDA) -->
+  <div id="sr-live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="sr-live-assertive" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== ÉCRAN D'ACCUEIL ==================== -->
+    <main id="view-home" class="view view--active" aria-label="Écran d'accueil Coach Sportif IA">
+      <header class="top-header">
+        <div class="brand">
+          <img src="./icons/icon.svg" alt="" class="brand__icon" width="52" height="52" aria-hidden="true">
+          <div class="brand__text">
+            <h1 class="brand__title">Coach Sportif IA</h1>
+            <p class="brand__subtitle">Confort photophobe • Voix fluide • Civil &amp; Militaire</p>
+          </div>
+        </div>
+        <div class="top-header__actions">
+          <button id="btn-install-pwa" class="btn-utility btn-utility--accent" type="button" hidden aria-label="Installer l'application sur l'écran d'accueil">
+            Installer
+          </button>
+          <button id="btn-open-settings" class="btn-utility" type="button" aria-label="Ouvrir les réglages visuels, vocaux et l'historique">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+            <span>Réglages &amp; Historique</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Barre de progression globale 2 heures (120 min) avec étapes du parcours -->
+      <section class="daily-strip" aria-label="Avancement du programme quotidien jusqu'à 2 heures">
+        <div class="daily-strip__row">
+          <span id="daily-minutes-label" class="daily-strip__value">Aujourd’hui : 0 / 120 min (2 h)</span>
+          <span id="daily-alternance-label" class="daily-strip__tag">Alternance : Haut du corps</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" id="daily-progress-bar">
+          <div class="progress-track__fill" id="daily-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="journey-pills" aria-hidden="true">
+          <span class="journey-pill" id="pill-mental">1. Mental 15’</span>
+          <span class="journey-pill" id="pill-pilates">2. Pilates 45’</span>
+          <span class="journey-pill" id="pill-strength">3. Force 45’</span>
+          <span class="journey-pill" id="pill-stretching">4. Doux 15’</span>
+        </div>
+      </section>
+
+      <!-- 1. SÉLECTEUR DE PROFIL VALIDE / INVALIDE -->
+      <section class="control-card" aria-labelledby="heading-profile">
+        <div class="control-card__header">
+          <div class="control-card__title-group">
+            <span class="control-card__eyebrow">Sécurité &amp; Équilibre</span>
+            <h2 id="heading-profile" class="control-card__title">Profil postural</h2>
+          </div>
+          <span id="profile-active-badge" class="status-chip status-chip--warm">Mode Invalide actif</span>
+        </div>
+
+        <div class="profile-toggle" role="radiogroup" aria-labelledby="heading-profile">
+          <button
+            id="btn-mode-invalide"
+            type="button"
+            class="profile-toggle__btn"
+            role="radio"
+            aria-checked="true"
+            data-mode="invalide"
+          >
+            <div class="profile-toggle__top">
+              <span class="profile-toggle__check" aria-hidden="true">✓</span>
+              <svg class="profile-toggle__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <span class="profile-toggle__label">Mode Invalide</span>
+            <span class="profile-toggle__hint">Couché, assis chaise, appui sécurisé — zéro risque de chute</span>
+          </button>
+
+          <button
+            id="btn-mode-valide"
+            type="button"
+            class="profile-toggle__btn"
+            role="radio"
+            aria-checked="false"
+            data-mode="valide"
+          >
+            <div class="profile-toggle__top">
+              <span class="profile-toggle__check" aria-hidden="true">✓</span>
+              <svg class="profile-toggle__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5" r="2.2"/>
+                <path d="M7 10h10"/>
+                <path d="M12 10v5"/>
+                <path d="m9 21 3-6 3 6"/>
+              </svg>
+            </div>
+            <span class="profile-toggle__label">Mode Valide</span>
+            <span class="profile-toggle__hint">Toutes positions libres : debout, banc, chaise et sol</span>
+          </button>
+        </div>
+
+        <p id="profile-explanation" class="control-card__desc">
+          Mode Invalide : favorise le travail couché, assis sur chaise ou debout en appui sur chaise. Les exercices debout ne sont proposés qu’en sécurité d’équilibre absolue.
+        </p>
+      </section>
+
+      <!-- 2. CURSEUR DE NIVEAU SPORTIF : DÉBUTANT -> MOYEN -> CONFIRMÉ -->
+      <section class="control-card" aria-labelledby="heading-level">
+        <div class="control-card__header">
+          <div class="control-card__title-group">
+            <span class="control-card__eyebrow">Intensité &amp; Volume</span>
+            <h2 id="heading-level" class="control-card__title">Niveau sportif</h2>
+          </div>
+          <span id="level-active-badge" class="status-chip status-chip--gold">Débutant</span>
+        </div>
+
+        <div class="level-slider-wrap">
+          <label for="level-slider" class="sr-only">Choisir votre niveau sportif : Débutant, Moyen ou Confirmé</label>
+          <input
+            id="level-slider"
+            class="level-slider"
+            type="range"
+            min="0"
+            max="2"
+            step="1"
+            value="0"
+            aria-valuemin="0"
+            aria-valuemax="2"
+            aria-valuenow="0"
+            aria-valuetext="Débutant"
+          >
+        </div>
+
+        <div class="level-steps" role="group" aria-label="Paliers de niveau sportif">
+          <button type="button" class="level-step-btn" data-level="0" id="btn-level-0" aria-pressed="true">
+            Débutant
+          </button>
+          <button type="button" class="level-step-btn" data-level="1" id="btn-level-1" aria-pressed="false">
+            Moyen
+          </button>
+          <button type="button" class="level-step-btn" data-level="2" id="btn-level-2" aria-pressed="false">
+            Confirmé
+          </button>
+        </div>
+
+        <p id="level-explanation" class="control-card__desc">
+          Effort 35 s • Récupération 25 s — Amplitudes douces, appuis sécurisés et montée en puissance progressive.
+        </p>
+      </section>
+
+      <!-- 3. LES 4 GRANDS BOUTONS PRINCIPAUX (LOGIQUE GLOBALE 2 HEURES) -->
+      <section class="modules-section" aria-labelledby="heading-modules">
+        <div class="section-head">
+          <h2 id="heading-modules" class="section-head__title">Choisir votre séance</h2>
+          <span class="section-head__meta">Parcours complet = 2 heures</span>
+        </div>
+
+        <div class="module-grid">
+          <!-- Module 1 : Préparation mentale -->
+          <button id="btn-module-mental" class="module-btn module-btn--mental" type="button" data-module="mental">
+            <div class="module-btn__top">
+              <div class="module-btn__identity">
+                <span class="module-btn__num" aria-hidden="true">1</span>
+                <span class="module-btn__emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20c4.5 0 8-3.5 8-8 0-3-1.5-5.5-4-7"/>
+                    <path d="M12 20c-4.5 0-8-3.5-8-8 0-3 1.5-5.5 4-7"/>
+                    <circle cx="12" cy="11" r="3"/>
+                  </svg>
+                </span>
+              </div>
+              <span class="module-btn__duration">15 min</span>
+            </div>
+            <span class="module-btn__title">Préparation mentale</span>
+            <span class="module-btn__desc">Autohypnose, cohérence cardiaque et sophrologie — guidage posé</span>
+            <div class="module-btn__footer">
+              <span class="module-btn__meta" id="meta-mental">Séance renouvelée automatiquement</span>
+              <span class="module-btn__arrow" aria-hidden="true">→</span>
+            </div>
+          </button>
+
+          <!-- Module 2 : Pilates -->
+          <button id="btn-module-pilates" class="module-btn module-btn--pilates" type="button" data-module="pilates">
+            <div class="module-btn__top">
+              <div class="module-btn__identity">
+                <span class="module-btn__num" aria-hidden="true">2</span>
+                <span class="module-btn__emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="5" r="2"/>
+                    <path d="M4 13c2.5-2 5.2-3 8-3s5.5 1 8 3"/>
+                    <path d="M8 20c1.2-2.8 2.5-4.5 4-4.5s2.8 1.7 4 4.5"/>
+                  </svg>
+                </span>
+              </div>
+              <span class="module-btn__duration">45 min</span>
+            </div>
+            <span class="module-btn__title">Pilates</span>
+            <span class="module-btn__desc">Contrôle postural, respiration, stabilisation du tronc — chaise et sol</span>
+            <div class="module-btn__footer">
+              <span class="module-btn__meta" id="meta-pilates">Alternance : Haut du corps prioritaire</span>
+              <span class="module-btn__arrow" aria-hidden="true">→</span>
+            </div>
+          </button>
+
+          <!-- Module 3 : Musculation & Callisthénie -->
+          <button id="btn-module-strength" class="module-btn module-btn--strength" type="button" data-module="strength">
+            <div class="module-btn__top">
+              <div class="module-btn__identity">
+                <span class="module-btn__num" aria-hidden="true">3</span>
+                <span class="module-btn__emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6.5 7v10"/>
+                    <path d="M17.5 7v10"/>
+                    <path d="M3.5 9.5v5"/>
+                    <path d="M20.5 9.5v5"/>
+                    <path d="M6.5 12h11"/>
+                  </svg>
+                </span>
+              </div>
+              <span class="module-btn__duration">45 min</span>
+            </div>
+            <span class="module-btn__title">Musculation &amp; Callisthénie</span>
+            <span class="module-btn__desc">Haltères, élastique poignets, chaise ou banc inclinable</span>
+            <div class="module-btn__footer">
+              <span class="module-btn__meta" id="meta-strength">Alternance : Haut du corps prioritaire</span>
+              <span class="module-btn__arrow" aria-hidden="true">→</span>
+            </div>
+          </button>
+
+          <!-- Module 4 : Étirements doux -->
+          <button id="btn-module-stretching" class="module-btn module-btn--stretching" type="button" data-module="stretching">
+            <div class="module-btn__top">
+              <div class="module-btn__identity">
+                <span class="module-btn__num" aria-hidden="true">4</span>
+                <span class="module-btn__emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 17c3.5-5 8-8 16-9"/>
+                    <path d="M8 19c2.5-3 6-4.5 12-4.5"/>
+                    <circle cx="7" cy="9" r="2"/>
+                  </svg>
+                </span>
+              </div>
+              <span class="module-btn__duration">15 min</span>
+            </div>
+            <span class="module-btn__title">Étirements doux</span>
+            <span class="module-btn__desc">Mobilité articulaire, récupération — chaise, appui et couché</span>
+            <div class="module-btn__footer">
+              <span class="module-btn__meta" id="meta-stretching">Postures douces adaptées au profil</span>
+              <span class="module-btn__arrow" aria-hidden="true">→</span>
+            </div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== ÉCRAN DE SÉANCE ==================== -->
+    <section id="view-session" class="view" aria-label="Écran d'entraînement guidé" hidden>
+      <header class="session-header">
+        <button id="btn-back-home" class="btn-utility" type="button" aria-label="Retourner à l'écran d'accueil">
+          ← Accueil
+        </button>
+        <div class="session-header__info">
+          <span id="session-module-title" class="session-header__module">Pilates</span>
+          <span id="session-step-counter" class="session-header__counter">Prêt à démarrer</span>
+        </div>
+        <button id="btn-session-voice-toggle" class="btn-utility" type="button" aria-pressed="true" aria-label="Activer ou couper la voix du coach">
+          Voix : ON
+        </button>
+      </header>
+
+      <div class="progress-track progress-track--session" aria-hidden="true">
+        <div class="progress-track__fill" id="session-progress-fill" style="width: 0%"></div>
+      </div>
+
+      <!-- Bannière d'alerte dynamique (-5 s début / -5 s fin / pause / actif) -->
+      <div id="session-alert-banner" class="alert-banner alert-banner--info" role="status">
+        Briefing du Coach Sportif IA
+      </div>
+
+      <!-- CONTENU PRINCIPAL DE LA SÉANCE -->
+      <div class="session-body">
+        <!-- Sous-état A : Briefing avant démarrage -->
+        <div id="session-briefing-panel" class="briefing-panel">
+          <div class="briefing-panel__head">
+            <span class="control-card__eyebrow">Séance préparée sur mesure</span>
+            <h2 id="briefing-title" class="briefing-panel__title">Séance générée</h2>
+            <p id="briefing-subtitle" class="briefing-panel__subtitle"></p>
+          </div>
+
+          <dl class="briefing-specs">
+            <div class="briefing-specs__item">
+              <dt>Durée calibrée</dt>
+              <dd id="briefing-duration">45 min</dd>
+            </div>
+            <div class="briefing-specs__item">
+              <dt>Profil &amp; Niveau</dt>
+              <dd id="briefing-profile-level">Mode Invalide • Débutant</dd>
+            </div>
+            <div class="briefing-specs__item">
+              <dt>Alternance</dt>
+              <dd id="briefing-dominance">Haut du corps prioritaire</dd>
+            </div>
+            <div class="briefing-specs__item">
+              <dt>Équipement</dt>
+              <dd id="briefing-equipment">Chaise stable, tapis</dd>
+            </div>
+          </dl>
+
+          <p id="briefing-sources" class="briefing-panel__source"></p>
+
+          <div class="briefing-actions">
+            <button id="btn-renew-session" class="btn-secondary-wide" type="button">
+              ↻ Renouveler et générer une autre variante
+            </button>
+          </div>
+        </div>
+
+        <!-- Sous-état B : Exercice en cours / Installation / Récupération -->
+        <div id="session-active-panel" class="active-panel" hidden>
+          <div class="timer-display">
+            <div class="timer-ring-wrap">
+              <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="timer-ring__track" cx="110" cy="110" r="98"/>
+                <circle id="timer-ring-progress" class="timer-ring__progress" cx="110" cy="110" r="98"/>
+              </svg>
+              <div class="timer-ring-content">
+                <span id="timer-phase-label" class="timer-display__phase">INSTALLATION</span>
+                <div id="timer-digits" class="timer-display__digits" aria-label="Temps restant">00:20</div>
+              </div>
+            </div>
+            <div id="timer-sub-info" class="timer-display__sub">Série 1 / 2 • Haut du corps</div>
+          </div>
+
+          <div id="breath-cue-box" class="breath-box" hidden>
+            <span class="breath-box__label">Rythme respiratoire :</span>
+            <strong id="breath-cue-text" class="breath-box__value">5 s inspiration • 5 s expiration</strong>
+          </div>
+
+          <article class="exercise-card" aria-label="Consignes détaillées de l'exercice en cours">
+            <div class="exercise-card__badges">
+              <span id="ex-focus-badge" class="status-chip status-chip--warm">Haut du corps</span>
+              <span id="ex-equipment-badge" class="status-chip status-chip--muted">Chaise stable</span>
+            </div>
+            <h2 id="ex-name" class="exercise-card__title">Nom de l'exercice</h2>
+            <p id="ex-posture" class="exercise-card__posture">Posture : Assis sur chaise</p>
+
+            <div id="ex-invalide-box" class="safety-callout" hidden>
+              <strong>Sécurité équilibre (Mode Invalide) :</strong>
+              <span id="ex-invalide-text"></span>
+            </div>
+
+            <div class="cue-block">
+              <h3 class="cue-block__heading">Placement précis</h3>
+              <p id="ex-setup" class="cue-block__text"></p>
+            </div>
+
+            <div class="cue-block">
+              <h3 class="cue-block__heading">Exécution &amp; souffle</h3>
+              <p id="ex-execution" class="cue-block__text"></p>
+            </div>
+
+            <div class="cue-block">
+              <h3 class="cue-block__heading">Calibration niveau &amp; sécurité</h3>
+              <p id="ex-level-cue" class="cue-block__text"></p>
+              <p id="ex-safety" class="cue-block__safety"></p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Sous-état C : Fin de séance -->
+        <div id="session-complete-panel" class="complete-panel" hidden>
+          <div class="complete-panel__badge">SÉANCE ACCOMPLIE</div>
+          <h2 id="complete-title" class="complete-panel__title">Bravo !</h2>
+          <p id="complete-summary" class="complete-panel__summary"></p>
+          <p id="complete-next-info" class="complete-panel__next"></p>
+
+          <div class="complete-panel__actions">
+            <button id="btn-chain-next-module" class="btn-giant btn-giant--resume" type="button" hidden>
+              Enchaîner le module suivant
+            </button>
+            <button id="btn-complete-home" class="btn-secondary-wide" type="button">
+              Retourner à l’écran d’accueil
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCK DE COMMANDE GÉANT ULTRA-ACCESSIBLE (LOCALISABLE AU TOUCHER) -->
+      <footer id="session-controls-dock" class="controls-dock" aria-label="Commandes de séance">
+        <button id="btn-giant-pause" class="btn-giant btn-giant--start" type="button">
+          DÉMARRER LA SÉANCE
+        </button>
+
+        <div class="controls-dock__row">
+          <button id="btn-repeat-cues" class="btn-dock-secondary" type="button" aria-label="Répéter les consignes posturales à voix haute">
+            Répéter consignes
+          </button>
+          <button id="btn-next-step" class="btn-dock-secondary" type="button" aria-label="Passer à l'exercice suivant">
+            Suivant →
+          </button>
+          <button id="btn-end-session" class="btn-dock-secondary btn-dock-secondary--danger" type="button" aria-label="Terminer la séance">
+            Terminer
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== ÉCRAN HISTORIQUE & RÉGLAGES ==================== -->
+    <section id="view-settings" class="view" aria-label="Réglages visuels, vocaux et historique" hidden>
+      <header class="session-header">
+        <button id="btn-close-settings" class="btn-utility" type="button">
+          ← Retour
+        </button>
+        <h2 class="settings-header-title">Réglages &amp; Historique</h2>
+        <span aria-hidden="true"></span>
+      </header>
+
+      <div class="settings-stack">
+        <!-- 1. Charte visuelle confort photophobe -->
+        <section class="control-card" aria-labelledby="heading-visual-comfort">
+          <div class="control-card__header">
+            <h3 id="heading-visual-comfort" class="control-card__title">Confort visuel photophobe</h3>
+            <span id="theme-active-badge" class="status-chip status-chip--warm">Ambre Photophobe</span>
+          </div>
+          <p class="control-card__desc">
+            Teintes chaudes mates sans lumière bleue ni blanc pur éblouissant, réduisant la halation et la fatigue oculaire.
+          </p>
+          <div class="level-steps" role="radiogroup" aria-labelledby="heading-visual-comfort">
+            <button type="button" class="level-step-btn theme-btn" data-theme-choice="amber" id="btn-theme-amber">
+              Ambre doux
+            </button>
+            <button type="button" class="level-step-btn theme-btn" data-theme-choice="fl41" id="btn-theme-fl41">
+              Filtre FL-41
+            </button>
+            <button type="button" class="level-step-btn theme-btn" data-theme-choice="contrast" id="btn-theme-contrast">
+              Contraste +
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Voix naturelle, fluide et options Studio IA -->
+        <section class="control-card" aria-labelledby="heading-voice">
+          <div class="control-card__header">
+            <h3 id="heading-voice" class="control-card__title">Voix naturelle &amp; alertes -5 secondes</h3>
+            <span id="voice-active-badge" class="status-chip">Prosodie fluide</span>
+          </div>
+
+          <p id="voice-current-label" class="control-card__desc">
+            Voix active : sélection automatique de la meilleure voix française naturelle.
+          </p>
+
+          <div class="settings-toggle-row">
+            <button id="btn-pref-voice" type="button" class="btn-secondary-wide" aria-pressed="true">
+              Voix du Coach : ACTIVÉE
+            </button>
+            <button id="btn-pref-sound" type="button" class="btn-secondary-wide" aria-pressed="true">
+              Signaux doux (-5 s) : ACTIVÉS
+            </button>
+          </div>
+
+          <div class="form-field">
+            <label for="voice-select" class="form-field__label">Voix française installée sur cet appareil :</label>
+            <select id="voice-select" class="select-accessible" aria-label="Choisir une voix française naturelle">
+              <option value="">Automatique (meilleure voix naturelle détectée)</option>
+            </select>
+          </div>
+
+          <div class="speed-group">
+            <p class="control-card__desc">Cadence respirée du coach :</p>
+            <div class="level-steps">
+              <button type="button" class="level-step-btn speed-btn" data-speed="0.9">Posée</button>
+              <button type="button" class="level-step-btn speed-btn" data-speed="1">Naturelle</button>
+              <button type="button" class="level-step-btn speed-btn" data-speed="1.1">Dynamique</button>
+            </div>
+          </div>
+
+          <button id="btn-test-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+            Écouter la voix fluide du Coach et le repère -5 s
+          </button>
+
+          <!-- Option avancée Studio IA (100% optionnelle, clé locale uniquement) -->
+          <details class="studio-voice-drawer">
+            <summary class="studio-voice-drawer__summary">
+              Option avancée : connecter une Voix IA Studio (OpenAI ou ElevenLabs)
+            </summary>
+            <div class="studio-voice-drawer__body">
+              <p class="control-card__desc">
+                Sans clé, l’application utilise gratuitement la voix française naturelle avec prosodie respirée (100 % hors ligne). Pour un rendu vocal studio en ligne, vous pouvez connecter votre propre clé (conservée uniquement sur cet appareil).
+              </p>
+              <div class="level-steps" role="radiogroup" aria-label="Fournisseur vocal">
+                <button type="button" class="level-step-btn provider-btn" data-provider="system">Système fluide</button>
+                <button type="button" class="level-step-btn provider-btn" data-provider="openai">OpenAI TTS</button>
+                <button type="button" class="level-step-btn provider-btn" data-provider="elevenlabs">ElevenLabs</button>
+              </div>
+              <div id="ai-voice-config-fields" class="ai-voice-fields" hidden>
+                <div class="form-field">
+                  <label for="ai-voice-key" class="form-field__label">Clé API personnelle (stockée uniquement en local) :</label>
+                  <input id="ai-voice-key" type="password" class="input-accessible" autocomplete="off" placeholder="Collez votre clé API personnelle">
+                </div>
+                <div class="form-field">
+                  <label for="ai-voice-preset" class="form-field__label">Timbre vocal (OpenAI : coral, nova, onyx, alloy — ou Voice ID ElevenLabs) :</label>
+                  <input id="ai-voice-preset" type="text" class="input-accessible" value="coral" placeholder="coral">
+                </div>
+                <div class="settings-toggle-row">
+                  <button id="btn-save-ai-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+                    Enregistrer la voix Studio
+                  </button>
+                  <button id="btn-clear-ai-voice" type="button" class="btn-secondary-wide">
+                    Effacer la clé locale
+                  </button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. Support Musculation / Callisthénie -->
+        <section class="control-card" aria-labelledby="heading-support">
+          <h3 id="heading-support" class="control-card__title">Support Callisthénie &amp; Musculation</h3>
+          <p class="control-card__desc">Choisissez le matériel dont vous disposez (en plus des haltères et de l’élastique aux poignets).</p>
+          <div class="level-steps" role="radiogroup" aria-labelledby="heading-support">
+            <button type="button" class="level-step-btn support-btn" data-support="both" id="btn-support-both">
+              Chaise + Banc
+            </button>
+            <button type="button" class="level-step-btn support-btn" data-support="chair" id="btn-support-chair">
+              Chaise seule
+            </button>
+            <button type="button" class="level-step-btn support-btn" data-support="bench" id="btn-support-bench">
+              Banc inclinable
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. Guide d'installation smartphone -->
+        <section class="control-card" aria-labelledby="heading-pwa-help">
+          <h3 id="heading-pwa-help" class="control-card__title">Installer sur l’écran d’accueil (Plein écran)</h3>
+          <ul class="install-steps">
+            <li><strong>Android (Chrome / Edge) :</strong> appuyez sur « Installer » ou sur le menu ⋮ en haut à droite puis « Ajouter à l’écran d’accueil ».</li>
+            <li><strong>iPhone / iPad (Safari) :</strong> appuyez sur Partager puis « Sur l’écran d’accueil ».</li>
+            <li><strong>Astuce voix ultra-naturelle sur smartphone :</strong> dans les réglages d’accessibilité iOS (Contenu énoncé → Voix → Français), téléchargez <em>Amélie (Améliorée)</em> ou <em>Thomas (Amélioré)</em> ; sur Android, activez les voix haute qualité Google.</li>
+          </ul>
+        </section>
+
+        <!-- 5. Historique local des séances -->
+        <section class="control-card" aria-labelledby="heading-history">
+          <div class="control-card__header">
+            <h3 id="heading-history" class="control-card__title">Historique local des séances</h3>
+            <button id="btn-clear-history" type="button" class="btn-utility btn-utility--danger">
+              Effacer
+            </button>
+          </div>
+          <p id="history-alternance-summary" class="control-card__desc"></p>
+          <ul id="history-list" class="history-list" aria-live="polite"></ul>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
