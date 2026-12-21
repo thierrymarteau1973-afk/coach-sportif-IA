@@ -1,8 +1,8 @@
 /**
  * Gestionnaire de persistance locale (localStorage) pour Coach Sportif IA.
- * Sauvegarde les préférences d'accessibilité, le mode Valide / Invalide,
- * le niveau sportif (Débutant / Moyen / Confirmé), l'équipement,
- * l'alternance Haut / Bas du corps et l'historique complet des séances.
+ * Sauvegarde : profil Valide / Invalide, niveau sportif, confort photophobe,
+ * préférences vocales & commandes mains libres, calibrage adaptatif par ressenti,
+ * alternance Haut / Bas du corps et historique complet des séances.
  */
 
 const STORAGE_KEY = 'coach_sportif_ia_state_v1';
@@ -34,18 +34,41 @@ export const LEVEL_META = [
   }
 ];
 
+export const FEELING_META = {
+  easy: {
+    key: 'easy',
+    label: 'Trop facile',
+    summary: 'Prochaine séance légèrement intensifiée (+5 s d’effort) pour progresser.'
+  },
+  good: {
+    key: 'good',
+    label: 'Juste bien',
+    summary: 'Calibration idéale maintenue pour la prochaine séance.'
+  },
+  hard: {
+    key: 'hard',
+    label: 'Trop difficile',
+    summary: 'Protection anti-blessure activée : prochaine séance allégée (-5 s d’effort, +5 s de récupération).'
+  }
+};
+
 const DEFAULT_STATE = {
-  profileMode: 'invalide', // 'invalide' | 'valide'
-  level: 0, // 0 = Débutant, 1 = Moyen, 2 = Confirmé
-  supportPreference: 'both', // 'both' | 'chair' | 'bench'
-  visualTheme: 'amber', // 'amber' (Photophobe Ambre) | 'fl41' (Filtre FL-41 Sépia-Rosé) | 'contrast' (Contraste Renforcé)
+  profileMode: 'invalide',
+  level: 0,
+  supportPreference: 'both',
+  visualTheme: 'amber',
   voiceEnabled: true,
   soundEnabled: true,
-  speechSpeed: 1.0, // multiplicateur utilisateur 0.85 à 1.15
-  voiceURI: '', // '' = sélection automatique de la meilleure voix naturelle/neurale FR
-  voiceProvider: 'system', // 'system' | 'openai' | 'elevenlabs'
-  aiVoiceKey: '', // Clé personnelle locale uniquement (optionnelle, jamais transmise ailleurs qu'au fournisseur choisi)
-  aiVoicePreset: 'coral', // Voix studio OpenAI par défaut (chaleureuse et expressive en français)
+  musicEnabled: true,
+  musicVolume: 0.22,
+  voiceCommandsEnabled: false,
+  speechSpeed: 1.0,
+  voiceURI: '',
+  voiceProvider: 'system',
+  aiVoiceKey: '',
+  aiVoicePreset: 'coral',
+  effortBiasSec: 0, // -5 (allégé anti-blessure), 0 (normal), +5 (progressif)
+  lastFeeling: null,
   nextDominance: {
     pilates: 'upper',
     strength: 'upper'
@@ -114,6 +137,8 @@ export function recordCompletedSession(session, actualDurationSec) {
     profileMode: session.profileMode,
     dominance: session.dominance || null,
     dominanceLabel: session.dominanceLabel || null,
+    feeling: null,
+    feelingLabel: null,
     exerciseIds: session.uniqueExerciseIds || []
   };
 
@@ -122,19 +147,40 @@ export function recordCompletedSession(session, actualDurationSec) {
     state.history = state.history.slice(0, 60);
   }
 
-  // Alternance automatique Haut / Bas du corps pour la séance suivante
   if (session.moduleId === 'pilates' || session.moduleId === 'strength') {
     const current = session.dominance || state.nextDominance[session.moduleId] || 'upper';
     state.nextDominance[session.moduleId] = current === 'upper' ? 'lower' : 'upper';
   }
 
-  // Mémorisation des exercices récents pour le renouvellement intelligent
   const recentBucket = state.recentExercises[session.moduleId] || [];
   const usedIds = session.moduleId === 'mental'
     ? [session.protocolId]
     : (session.uniqueExerciseIds || []);
   const merged = [...usedIds, ...recentBucket.filter((id) => !usedIds.includes(id))];
   state.recentExercises[session.moduleId] = merged.slice(0, 18);
+
+  saveState(state);
+  return state;
+}
+
+export function recordSessionFeeling(feelingKey) {
+  const meta = FEELING_META[feelingKey];
+  if (!meta) return loadState();
+  const state = loadState();
+  state.lastFeeling = feelingKey;
+
+  if (feelingKey === 'hard') {
+    state.effortBiasSec = -5;
+  } else if (feelingKey === 'easy') {
+    state.effortBiasSec = 5;
+  } else {
+    state.effortBiasSec = 0;
+  }
+
+  if (state.history.length > 0) {
+    state.history[0].feeling = feelingKey;
+    state.history[0].feelingLabel = meta.label;
+  }
 
   saveState(state);
   return state;
@@ -158,6 +204,8 @@ export function clearHistory() {
   const state = loadState();
   state.history = [];
   state.recentExercises = { mental: [], pilates: [], strength: [], stretching: [] };
+  state.effortBiasSec = 0;
+  state.lastFeeling = null;
   saveState(state);
   return state;
 }

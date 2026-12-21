@@ -1,4 +1,4 @@
-const CACHE_NAME = 'coach-sportif-ia-v5';
+const CACHE_NAME = 'coach-sportif-ia-v7';
 
 const PRECACHE_ASSETS = [
   './',
@@ -12,6 +12,8 @@ const PRECACHE_ASSETS = [
   './js/app.js',
   './js/storage.js',
   './js/voice.js',
+  './js/voice-commands.js',
+  './js/ambient-music.js',
   './js/generator.js',
   './js/timer.js',
   './js/data/mental.js',
@@ -58,27 +60,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for app shell so PWA launches instantaneously offline
+  // Network-first for app shell so online users immediately receive updates,
+  // with full offline fallback to the precached shell
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) {
-        // Stale-while-revalidate in background
-        fetch(event.request)
-          .then((fresh) => {
-            if (fresh && fresh.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, fresh));
-            }
-          })
-          .catch(() => {});
-        return cached;
-      }
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });

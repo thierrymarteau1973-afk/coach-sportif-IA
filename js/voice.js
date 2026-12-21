@@ -1,25 +1,27 @@
 /**
- * Moteur Vocal Naturel & Fluide — « Coach Sportif IA »
- * Conçu pour éliminer l'effet robotique de la synthèse vocale standard :
- * 1. Normalisation linguistique française (symboles, degrés, tempos, abréviations -> français oral fluide)
- * 2. Découpage prosodique en groupes de souffle naturels (évite les coupures Chrome >15s et la monotonie)
- * 3. Micro-pauses humaines adaptées à la discipline (dynamique en force/Pilates, apaisante en mental/étirements)
- * 4. Sélection intelligente des meilleures voix neurales / naturelles fr-FR (Edge Neural, Apple Améliorée/Siri, Google Network)
- * 5. Mode optionnel « Voix IA Studio » (OpenAI gpt-4o-mini-tts / ElevenLabs) avec cache audio instantané et repli hors ligne automatique
- * 6. Repères sonores doux sans agression auditive (harmoniques chaudes type bol/marimba) + Screen Wake Lock
+ * Moteur Vocal Fluide & Naturel — « Coach Sportif IA » (v2)
+ * Conçu pour une diction française naturelle, posée ou entraînante, sans coupures ni bégaiements :
+ * - Normalisation orale française (zéro symbole lu maladroitement)
+ * - Découpage par phrases complètes uniquement (intonation fluide, zéro hachage aux virgules)
+ * - Fin garantie de chaque consigne posturale (callback onEnd fiable pour le minuteur)
+ * - Sélection prioritaire des voix neurales/naturelles fr-FR (Edge Natural, Apple Améliorée/Siri, Google Network)
+ *   et détection transparente si le navigateur n'offre qu'une ancienne voix robotique (ex. Hortense)
+ * - Option Voix IA Studio (OpenAI gpt-4o-mini-tts / ElevenLabs) avec cache audio instantané
+ * - Repères acoustiques harmoniques doux anti-sursaut + Screen Wake Lock
  */
 
 const NEURAL_VOICE_PATTERNS = [
-  /microsoft.*(denise|henri|vivienne|r[eé]my|eloise|alain|brigitte|celeste|claude|jerome|josephine|maurice|yves).*natural/i,
-  /natural|neural|wavenet|studio|chirp/i,
+  /microsoft.*(vivienne|r[eé]my|denise|henri|eloise|alain|brigitte|celeste|claude|jerome|josephine|maurice|yves).*natural/i,
+  /natural|neural|wavenet|studio|chirp|multilingual/i,
   /google\s+fran[cç]ais/i,
   /fr-fr-x-fr[abcd]-network/i,
   /(am[eé]lie|thomas|audrey|aur[eé]lie|marie|nicolas|daniel).*(enhanced|premium|am[eé]lior[eé]|siri)/i,
   /siri/i
 ];
 
-const ROBOTIC_PENALTY_PATTERNS = [
-  /espeak|compact|whisper|bells|trinoids|zarvox|bad\s*news|good\s*news|boing|bubbles|cellos|deranged|hysterical|organ|superstar|wobble/i
+const ROBOTIC_VOICE_PATTERNS = [
+  /espeak|compact|whisper|bells|trinoids|zarvox|bad\s*news|good\s*news|boing|bubbles|cellos|deranged|hysterical|organ|superstar|wobble/i,
+  /microsoft\s+(hortense|paul|julie)\b(?!.*natural)/i
 ];
 
 class VoiceCoachEngine {
@@ -38,15 +40,27 @@ class VoiceCoachEngine {
     this.wakeLock = null;
     this.isSpeaking = false;
 
-    // Identifiant de séquence pour annuler proprement une file prosodique en cours
     this._speechToken = 0;
     this._pauseTimers = new Set();
-    this._chromeKeepAliveId = null;
     this._activeAudioEl = null;
-    this._aiAudioCache = new Map(); // cache LRU des clips audio courts (-5s, transitions)
+    this._aiAudioCache = new Map();
     this._voicesListeners = new Set();
+    this._speakingListeners = new Set();
 
     this._initVoices();
+  }
+
+  onSpeakingChange(listener) {
+    this._speakingListeners.add(listener);
+  }
+
+  _setSpeaking(flag) {
+    const next = Boolean(flag);
+    if (this.isSpeaking === next) return;
+    this.isSpeaking = next;
+    this._speakingListeners.forEach((fn) => {
+      try { fn(next); } catch { /* ignore */ }
+    });
   }
 
   _initVoices() {
@@ -72,7 +86,7 @@ class VoiceCoachEngine {
 
   _getVoiceTier(voice) {
     const name = `${voice.name} ${voice.voiceURI}`;
-    if (ROBOTIC_PENALTY_PATTERNS.some((rx) => rx.test(name))) return 'basic';
+    if (ROBOTIC_VOICE_PATTERNS.some((rx) => rx.test(name))) return 'basic';
     if (NEURAL_VOICE_PATTERNS.some((rx) => rx.test(name))) return 'neural';
     return 'standard';
   }
@@ -81,20 +95,20 @@ class VoiceCoachEngine {
     const name = `${voice.name} ${voice.voiceURI}`;
     let score = 0;
 
-    if (/^fr[-_]FR/i.test(voice.lang)) score += 40;
-    else if (/^fr[-_](BE|CH|CA)/i.test(voice.lang)) score += 25;
+    if (/^fr[-_]FR/i.test(voice.lang)) score += 50;
+    else if (/^fr[-_](BE|CH|CA)/i.test(voice.lang)) score += 30;
 
-    if (ROBOTIC_PENALTY_PATTERNS.some((rx) => rx.test(name))) score -= 120;
+    if (ROBOTIC_VOICE_PATTERNS.some((rx) => rx.test(name))) score -= 220;
 
-    if (/microsoft.*(vivienne|r[eé]my|denise|henri).*natural/i.test(name)) score += 95;
-    else if (/natural|neural|wavenet|studio/i.test(name)) score += 85;
-    else if (/premium|enhanced|am[eé]lior[eé]|siri/i.test(name)) score += 80;
-    else if (/google\s+fran[cç]ais|fr-fr-x-fr[abcd]-network/i.test(name)) score += 72;
-    else if (/(am[eé]lie|thomas|audrey|aur[eé]lie|denise|henri|julie|paul)/i.test(name)) score += 45;
+    if (/microsoft.*(vivienne|r[eé]my|denise|henri).*natural/i.test(name)) score += 140;
+    else if (/natural|neural|wavenet|studio|multilingual/i.test(name)) score += 125;
+    else if (/premium|enhanced|am[eé]lior[eé]|siri/i.test(name)) score += 115;
+    else if (/google\s+fran[cç]ais|fr-fr-x-fr[abcd]-network/i.test(name)) score += 110;
+    else if (/(am[eé]lie|thomas|audrey|aur[eé]lie|denise|henri)/i.test(name)) score += 50;
 
-    // Bonus léger pour voix cloud haute fidélité sur desktop Chrome/Edge
-    if (!voice.localService) score += 8;
-    if (voice.default) score += 4;
+    // Priorité nette aux voix réseau/neurales plutôt qu'aux anciennes voix locales synthétiques
+    if (!voice.localService) score += 28;
+    if (voice.default) score += 3;
 
     return score;
   }
@@ -128,20 +142,28 @@ class VoiceCoachEngine {
       name: voice.name,
       lang: voice.lang,
       tier,
-      tierLabel: tier === 'neural' ? 'Neurale / Naturelle' : tier === 'standard' ? 'Standard' : 'Basique'
+      tierLabel: tier === 'neural' ? 'Neurale / Naturelle' : tier === 'standard' ? 'Standard' : 'Ancienne voix système'
     }));
+  }
+
+  isUsingLegacyRoboticVoice() {
+    if ((this.voiceProvider === 'openai' || this.voiceProvider === 'elevenlabs') && this.aiVoiceKey) {
+      return false;
+    }
+    if (!this.selectedVoice) return false;
+    return this._getVoiceTier(this.selectedVoice) === 'basic';
   }
 
   getActiveVoiceLabel() {
     if (this.voiceProvider === 'openai' && this.aiVoiceKey) {
-      return `Studio IA OpenAI (${this.aiVoicePreset})`;
+      return `Voix IA Studio OpenAI (${this.aiVoicePreset})`;
     }
     if (this.voiceProvider === 'elevenlabs' && this.aiVoiceKey) {
-      return 'Studio IA ElevenLabs (Multilingue FR)';
+      return 'Voix IA Studio ElevenLabs (Multilingue FR)';
     }
     if (this.selectedVoice) {
       const tier = this._getVoiceTier(this.selectedVoice);
-      const badge = tier === 'neural' ? ' • Naturelle' : '';
+      const badge = tier === 'neural' ? ' • Neurale / Naturelle' : tier === 'basic' ? ' • Voix système ancienne' : '';
       return `${this.selectedVoice.name}${badge}`;
     }
     return 'Synthèse française automatique';
@@ -171,7 +193,7 @@ class VoiceCoachEngine {
         this.audioCtx.resume();
       }
     } catch {
-      // Silencieux si bloqué
+      // Ignorer
     }
   }
 
@@ -202,16 +224,12 @@ class VoiceCoachEngine {
   _clearTimers() {
     this._pauseTimers.forEach((id) => clearTimeout(id));
     this._pauseTimers.clear();
-    if (this._chromeKeepAliveId) {
-      clearInterval(this._chromeKeepAliveId);
-      this._chromeKeepAliveId = null;
-    }
   }
 
   stopSpeech() {
     this._speechToken += 1;
     this._clearTimers();
-    this.isSpeaking = false;
+    this._setSpeaking(false);
 
     if (this._activeAudioEl) {
       try {
@@ -233,34 +251,28 @@ class VoiceCoachEngine {
   }
 
   /**
-   * Prépare un texte écrit pour une diction orale française fluide et naturelle :
-   * élimine les symboles lus maladroitement par les moteurs TTS.
+   * Normalisation orale française fluide (aucun symbole technique prononcé).
    */
   _normalizeForNaturalFrench(rawText) {
     let txt = String(rawText || '').trim();
     if (!txt) return '';
 
     txt = txt
-      // Symboles typographiques & puces
       .replace(/[•·]/g, ', ')
       .replace(/\s*[—–]\s*/g, ', ')
       .replace(/\s*\/\s*/g, ' ou ')
-      .replace(/↻|✓|→|←/g, '')
-      // Angles et degrés
+      .replace(/[↻✓→←▶⏸]/g, '')
       .replace(/(\d+)\s*°/g, '$1 degrés')
-      // Tempos chiffrés (ex: 3-1-2 -> tempo trois, un, deux)
       .replace(/\b(\d)-(\d)-(\d)-(\d)\b/g, '$1, $2, $3, $4')
       .replace(/\b(\d)-(\d)-(\d)\b/g, '$1, $2, $3')
       .replace(/\b(\d)-(\d)\b/g, '$1, $2')
-      // Unités fréquentes
       .replace(/(\d+)\s*min\b/gi, '$1 minutes')
       .replace(/(\d+)\s*s\b/g, '$1 secondes')
       .replace(/(\d+)\s*cm\b/gi, '$1 centimètres')
       .replace(/\b(\d+)\s*h\b/gi, '$1 heures')
       .replace(/\breps?\b/gi, 'répétitions')
-      // Guillemets -> respiration légère
       .replace(/[«»"]/g, '')
-      // Espaces multiples
+      .replace(/\s+,/g, ',')
       .replace(/\s{2,}/g, ' ')
       .trim();
 
@@ -268,84 +280,67 @@ class VoiceCoachEngine {
   }
 
   /**
-   * Découpe un paragraphe en groupes de souffle naturels (60 à 160 caractères max)
-   * pour une cadence humaine, respirée et sans gel sur Chrome/Safari.
+   * Découpage fluide par PHRASES COMPLÈTES uniquement (évite le hachage robotique aux virgules,
+   * tout en gardant chaque phrase sous ~220 caractères pour ne jamais geler Chrome).
    */
   _segmentIntoBreathPhrases(text) {
     const clean = this._normalizeForNaturalFrench(text);
     if (!clean) return [];
 
-    // Découpage primaire par phrases complètes
-    const rawSentences = clean.match(/[^.!?;]+[.!?;]*/g) || [clean];
+    const rawSentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
     const phrases = [];
 
     for (const raw of rawSentences) {
-      const sentence = raw.trim();
-      if (!sentence) continue;
+      const s = raw.trim();
+      if (!s) continue;
 
-      if (sentence.length <= 150) {
-        phrases.push(sentence);
-        continue;
-      }
-
-      // Découpage secondaire doux aux virgules / deux-points pour les phrases longues
-      const clauses = sentence.split(/(?<=,|;|:)\s+/);
-      let buffer = '';
-      for (const clause of clauses) {
-        if (buffer && (buffer.length + clause.length + 1) > 135) {
-          phrases.push(buffer.trim());
-          buffer = clause;
-        } else {
-          buffer = buffer ? `${buffer} ${clause}` : clause;
+      if (s.length <= 220) {
+        phrases.push(s);
+      } else {
+        // Uniquement si une phrase dépasse 220 caractères, découpe douce au point-virgule ou virgule centrale
+        const parts = s.split(/(?<=;|,)\s+/);
+        let buf = '';
+        for (const p of parts) {
+          if (buf && (buf.length + p.length + 1) > 195) {
+            phrases.push(buf.trim());
+            buf = p;
+          } else {
+            buf = buf ? `${buf} ${p}` : p;
+          }
         }
+        if (buf.trim()) phrases.push(buf.trim());
       }
-      if (buffer.trim()) phrases.push(buffer.trim());
     }
 
     return phrases;
   }
 
-  /**
-   * Paramètres prosodiques nuancés selon la discipline et l'intention de la phrase.
-   */
   _getProsodyForPhrase(phrase, tone) {
+    // Garder pitch très proche de 1.0 évite toute distorsion métallique/robotique sur Windows, Android et iOS
     const baseProfiles = {
-      energetic: { rate: 1.00, pitch: 1.03, pauseMs: 210, volume: 1.0 },
-      calm:      { rate: 0.84, pitch: 0.94, pauseMs: 520, volume: 0.95 },
-      gentle:    { rate: 0.89, pitch: 0.97, pauseMs: 380, volume: 0.97 },
-      alert:     { rate: 1.06, pitch: 1.06, pauseMs: 130, volume: 1.0 },
-      ui:        { rate: 1.02, pitch: 1.01, pauseMs: 160, volume: 1.0 }
+      energetic: { rate: 0.98, pitch: 1.00, pauseMs: 120, volume: 1.0 },
+      calm:      { rate: 0.88, pitch: 0.98, pauseMs: 320, volume: 0.97 },
+      gentle:    { rate: 0.92, pitch: 0.99, pauseMs: 240, volume: 0.98 },
+      alert:     { rate: 1.02, pitch: 1.01, pauseMs: 80,  volume: 1.0 },
+      ui:        { rate: 0.99, pitch: 1.00, pauseMs: 100, volume: 1.0 }
     };
 
     const p = { ...(baseProfiles[tone] || baseProfiles.energetic) };
 
-    // Nuances micro-prosodiques humaines
     if (/!$/.test(phrase) && tone === 'energetic') {
-      p.rate += 0.03;
-      p.pitch += 0.03;
-    } else if (/^S[eé]curit[eé]|Consigne s[eé]curit[eé]/i.test(phrase)) {
-      p.rate -= 0.04;
-      p.pitch -= 0.02;
-      p.pauseMs += 100;
-    } else if (/^Installation|^Ex[eé]cution|^Calibration/i.test(phrase)) {
-      p.rate -= 0.02;
+      p.rate += 0.02;
+    } else if (/s[eé]curit[eé]|prot[eé]gez|ne forcez|ne bloquez/i.test(phrase)) {
+      p.rate -= 0.03;
+      p.pauseMs += 80;
     }
 
-    p.rate = Math.min(1.28, Math.max(0.72, p.rate * this.speedMultiplier));
-    p.pitch = Math.min(1.18, Math.max(0.84, p.pitch));
+    p.rate = Math.min(1.16, Math.max(0.78, p.rate * this.speedMultiplier));
+    p.pitch = Math.min(1.03, Math.max(0.95, p.pitch));
     return p;
   }
 
-  /**
-   * Point d'entrée principal de parole du Coach.
-   */
   speak(text, { tone = 'energetic', interrupt = true, onEnd = null } = {}) {
-    if (!text) {
-      if (onEnd) onEnd();
-      return;
-    }
-
-    if (!this.voiceEnabled) {
+    if (!text || !this.voiceEnabled) {
       if (onEnd) onEnd();
       return;
     }
@@ -356,8 +351,6 @@ class VoiceCoachEngine {
 
     const token = this._speechToken;
 
-    // Si l'utilisateur a configuré une clé Studio IA locale (OpenAI ou ElevenLabs),
-    // on tente la voix neuronale studio avec repli transparent instantané sur la voix système.
     if ((this.voiceProvider === 'openai' || this.voiceProvider === 'elevenlabs') && this.aiVoiceKey) {
       this._speakWithStudioAI(text, tone, token, onEnd).catch(() => {
         if (token === this._speechToken) {
@@ -370,9 +363,6 @@ class VoiceCoachEngine {
     this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
   }
 
-  /**
-   * Synthèse Web Speech API haute fluidité : file prosodique + micro-pauses + watchdog Chrome.
-   */
   _speakWithNaturalSystemVoice(text, tone, token, onEnd) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       if (onEnd) onEnd();
@@ -385,27 +375,13 @@ class VoiceCoachEngine {
       return;
     }
 
-    this.isSpeaking = true;
-
-    // Watchdog anti-gel Chrome Desktop (évite la coupure silencieuse à ~15s)
-    if (!this._chromeKeepAliveId) {
-      this._chromeKeepAliveId = setInterval(() => {
-        if (this.isSpeaking && window.speechSynthesis && window.speechSynthesis.speaking) {
-          try {
-            window.speechSynthesis.pause();
-            window.speechSynthesis.resume();
-          } catch {
-            // Ignorer
-          }
-        }
-      }, 11000);
-    }
+    this._setSpeaking(true);
 
     const speakIndex = (idx) => {
       if (token !== this._speechToken) return;
       if (idx >= phrases.length) {
         this._clearTimers();
-        this.isSpeaking = false;
+        this._setSpeaking(false);
         if (onEnd) onEnd();
         return;
       }
@@ -421,29 +397,41 @@ class VoiceCoachEngine {
         utt.pitch = prosody.pitch;
         utt.volume = prosody.volume;
 
-        const next = () => {
-          if (token !== this._speechToken) return;
+        let finished = false;
+        // Filet de sécurité anti-blocage navigateur (si onend ne se déclenche jamais sur un mobile)
+        const estimatedMs = Math.max(4500, Math.round((phrase.length / 11) * 1000 / Math.max(0.7, prosody.rate)) + 3500);
+        const safetyId = setTimeout(() => {
+          this._pauseTimers.delete(safetyId);
+          advance();
+        }, estimatedMs);
+        this._pauseTimers.add(safetyId);
+
+        const advance = () => {
+          if (finished || token !== this._speechToken) return;
+          finished = true;
+          clearTimeout(safetyId);
+          this._pauseTimers.delete(safetyId);
+
           if (idx + 1 >= phrases.length) {
             this._clearTimers();
-            this.isSpeaking = false;
+            this._setSpeaking(false);
             if (onEnd) onEnd();
             return;
           }
-          // Pause respiratoire humaine entre deux phrases
-          const delay = /[.!?]$/.test(phrase) ? prosody.pauseMs : Math.round(prosody.pauseMs * 0.55);
+
           const tid = setTimeout(() => {
             this._pauseTimers.delete(tid);
             speakIndex(idx + 1);
-          }, delay);
+          }, prosody.pauseMs);
           this._pauseTimers.add(tid);
         };
 
-        utt.onend = next;
-        utt.onerror = next;
+        utt.onend = advance;
+        utt.onerror = advance;
         window.speechSynthesis.speak(utt);
       } catch {
         this._clearTimers();
-        this.isSpeaking = false;
+        this._setSpeaking(false);
         if (onEnd) onEnd();
       }
     };
@@ -451,10 +439,6 @@ class VoiceCoachEngine {
     speakIndex(0);
   }
 
-  /**
-   * Mode optionnel « Voix IA Studio » (OpenAI gpt-4o-mini-tts ou ElevenLabs)
-   * avec cache local en mémoire pour les alertes répétées (-5 s, reprise, etc.)
-   */
   async _speakWithStudioAI(rawText, tone, token, onEnd) {
     const clean = this._normalizeForNaturalFrench(rawText);
     if (!clean) {
@@ -469,11 +453,11 @@ class VoiceCoachEngine {
       let response;
       if (this.voiceProvider === 'openai') {
         const styleInstructions = {
-          energetic: 'Coach sportif français d’élite, voix naturelle, chaleureuse, motivante et dynamique, articulation très claire sans précipitation.',
-          calm: 'Praticien expert en sophrologie et cohérence cardiaque, voix française très posée, douce, rassurante et respirée.',
-          gentle: 'Coach bien-être français, voix apaisante, fluide et bienveillante pour des étirements doux.',
-          alert: 'Coach sportif français, annonce brève, nette et énergique pour un compte à rebours.',
-          ui: 'Voix française naturelle, claire et concise.'
+          energetic: 'Coach sportif français humain, voix chaleureuse, dynamique, naturelle et encourageante, diction fluide sans précipitation.',
+          calm: 'Sophrologue français expérimenté, voix douce, chaude, posée et apaisante, rythme respiratoire calme.',
+          gentle: 'Coach bien-être français, voix douce, fluide et rassurante pour des étirements et le retour au calme.',
+          alert: 'Coach sportif français, annonce claire, énergique et naturelle pour un compte à rebours.',
+          ui: 'Voix française naturelle, chaleureuse et concise.'
         }[tone] || 'Voix française naturelle et claire.';
 
         response = await fetch('https://api.openai.com/v1/audio/speech', {
@@ -487,11 +471,10 @@ class VoiceCoachEngine {
             voice: this.aiVoicePreset || 'coral',
             input: clean,
             instructions: styleInstructions,
-            speed: Math.min(1.25, Math.max(0.8, this.speedMultiplier))
+            speed: Math.min(1.22, Math.max(0.82, this.speedMultiplier))
           })
         });
       } else {
-        // ElevenLabs Multilingual v2
         const voiceId = this.aiVoicePreset && this.aiVoicePreset.length > 10
           ? this.aiVoicePreset
           : '21m00Tcm4TlvDq8ikWAM';
@@ -513,14 +496,11 @@ class VoiceCoachEngine {
         });
       }
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       objectUrl = URL.createObjectURL(blob);
 
-      // Limite du cache à 40 clips pour maîtriser la mémoire
-      if (this._aiAudioCache.size > 40) {
+      if (this._aiAudioCache.size > 48) {
         const oldestKey = this._aiAudioCache.keys().next().value;
         URL.revokeObjectURL(this._aiAudioCache.get(oldestKey));
         this._aiAudioCache.delete(oldestKey);
@@ -530,14 +510,14 @@ class VoiceCoachEngine {
 
     if (token !== this._speechToken) return;
 
-    this.isSpeaking = true;
+    this._setSpeaking(true);
     const audio = new Audio(objectUrl);
     this._activeAudioEl = audio;
 
     await new Promise((resolve, reject) => {
       audio.onended = () => {
         if (token === this._speechToken) {
-          this.isSpeaking = false;
+          this._setSpeaking(false);
           this._activeAudioEl = null;
           if (onEnd) onEnd();
         }
@@ -548,11 +528,7 @@ class VoiceCoachEngine {
     });
   }
 
-  /**
-   * Synthèse acoustique chaleureuse (Web Audio API) — enveloppes douces anti-sursaut,
-   * fréquences rondes harmoniques (aucun bip strident).
-   */
-  _playWarmHarmonic(freq, durationSec, { gain = 0.15, delaySec = 0, addFifth = false } = {}) {
+  _playWarmHarmonic(freq, durationSec, { gain = 0.14, delaySec = 0, addFifth = false } = {}) {
     if (!this.soundEnabled) return;
     this.unlockAudio();
     if (!this.audioCtx) return;
@@ -576,54 +552,47 @@ class VoiceCoachEngine {
       };
 
       playPartial(freq, gain);
-      if (addFifth) {
-        playPartial(freq * 1.5, gain * 0.25);
-      }
+      if (addFifth) playPartial(freq * 1.5, gain * 0.24);
     } catch {
       // Ignorer
     }
   }
 
   playStartWarn5s() {
-    // Carillon ascendant chaud à -5 secondes avant début
-    this._playWarmHarmonic(440, 0.22, { gain: 0.16, delaySec: 0, addFifth: true });
-    this._playWarmHarmonic(554.37, 0.28, { gain: 0.18, delaySec: 0.16, addFifth: true });
+    this._playWarmHarmonic(440, 0.22, { gain: 0.15, delaySec: 0, addFifth: true });
+    this._playWarmHarmonic(554.37, 0.28, { gain: 0.17, delaySec: 0.16, addFifth: true });
   }
 
   playCountdownTick(remaining) {
     const freq = remaining === 1 ? 659.25 : 493.88;
-    this._playWarmHarmonic(freq, 0.11, { gain: 0.12 });
+    this._playWarmHarmonic(freq, 0.11, { gain: 0.11 });
   }
 
   playStartGo() {
-    // Accord majeur doux et dynamisant
     this._playWarmHarmonic(440, 0.22, { gain: 0.14, delaySec: 0 });
     this._playWarmHarmonic(554.37, 0.24, { gain: 0.15, delaySec: 0.07 });
-    this._playWarmHarmonic(659.25, 0.36, { gain: 0.17, delaySec: 0.14, addFifth: true });
+    this._playWarmHarmonic(659.25, 0.36, { gain: 0.16, delaySec: 0.14, addFifth: true });
   }
 
   playEndWarn5s() {
-    // Double repère rond à -5 secondes avant la fin
-    this._playWarmHarmonic(523.25, 0.18, { gain: 0.16, delaySec: 0 });
-    this._playWarmHarmonic(523.25, 0.22, { gain: 0.16, delaySec: 0.2 });
+    this._playWarmHarmonic(523.25, 0.18, { gain: 0.15, delaySec: 0 });
+    this._playWarmHarmonic(523.25, 0.22, { gain: 0.15, delaySec: 0.2 });
   }
 
   playEndDone() {
-    // Résolution descendante apaisante
-    this._playWarmHarmonic(523.25, 0.22, { gain: 0.15, delaySec: 0 });
-    this._playWarmHarmonic(392.0, 0.36, { gain: 0.16, delaySec: 0.16 });
+    this._playWarmHarmonic(523.25, 0.22, { gain: 0.14, delaySec: 0 });
+    this._playWarmHarmonic(392.0, 0.36, { gain: 0.15, delaySec: 0.16 });
   }
 
   playBreathCue(isInhale) {
-    // Repère bol doux pour cohérence cardiaque
-    this._playWarmHarmonic(isInhale ? 329.63 : 261.63, 0.42, { gain: 0.07 });
+    this._playWarmHarmonic(isInhale ? 329.63 : 261.63, 0.42, { gain: 0.065 });
   }
 
   playSessionComplete() {
     this._playWarmHarmonic(392.0, 0.24, { gain: 0.14, delaySec: 0 });
     this._playWarmHarmonic(493.88, 0.24, { gain: 0.15, delaySec: 0.15 });
     this._playWarmHarmonic(587.33, 0.26, { gain: 0.16, delaySec: 0.30 });
-    this._playWarmHarmonic(783.99, 0.55, { gain: 0.18, delaySec: 0.45, addFifth: true });
+    this._playWarmHarmonic(783.99, 0.55, { gain: 0.17, delaySec: 0.45, addFifth: true });
   }
 
   playUiConfirm() {

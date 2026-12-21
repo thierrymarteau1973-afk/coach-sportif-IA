@@ -9,13 +9,17 @@
 
 import {
   LEVEL_META,
+  FEELING_META,
   loadState,
   updatePreference,
   recordCompletedSession,
+  recordSessionFeeling,
   getTodayProgress,
   clearHistory
 } from './storage.js';
 import { voiceEngine } from './voice.js';
+import { voiceCommands } from './voice-commands.js';
+import { ambientMusic } from './ambient-music.js';
 import { MODULES, getModuleMeta, generateSession } from './generator.js';
 import { WorkoutTimerEngine } from './timer.js';
 
@@ -28,8 +32,8 @@ let deferredInstallPrompt = null;
 const RING_CIRCUMFERENCE = 2 * Math.PI * 98; // r = 98 -> ~615.75
 
 const THEME_META = {
-  amber: { label: 'Ambre Photophobe', metaColor: '#141210' },
-  fl41: { label: 'Filtre FL-41 Doux', metaColor: '#171213' },
+  amber: { label: 'Ambre Photophobe', metaColor: '#12100E' },
+  fl41: { label: 'Filtre FL-41 Doux', metaColor: '#161112' },
   contrast: { label: 'Contraste Renforcé', metaColor: '#0E0D0B' }
 };
 
@@ -53,12 +57,6 @@ const els = {
   dailyAlternanceLabel: $('daily-alternance-label'),
   dailyProgressBar: $('daily-progress-bar'),
   dailyProgressFill: $('daily-progress-fill'),
-  journeyPills: {
-    mental: $('pill-mental'),
-    pilates: $('pill-pilates'),
-    strength: $('pill-strength'),
-    stretching: $('pill-stretching')
-  },
 
   // Profil Valide / Invalide
   btnModeInvalide: $('btn-mode-invalide'),
@@ -89,6 +87,9 @@ const els = {
   // Écran séance
   btnBackHome: $('btn-back-home'),
   btnSessionVoiceToggle: $('btn-session-voice-toggle'),
+  btnSessionMicToggle: $('btn-session-mic-toggle'),
+  btnSessionMusicToggle: $('btn-session-music-toggle'),
+  micHintBar: $('mic-hint-bar'),
   sessionModuleTitle: $('session-module-title'),
   sessionStepCounter: $('session-step-counter'),
   sessionProgressFill: $('session-progress-fill'),
@@ -124,11 +125,13 @@ const els = {
   exLevelCue: $('ex-level-cue'),
   exSafety: $('ex-safety'),
 
-  // Fin de séance
+  // Fin de séance + ressenti
   completePanel: $('session-complete-panel'),
   completeTitle: $('complete-title'),
   completeSummary: $('complete-summary'),
   completeNextInfo: $('complete-next-info'),
+  feelingBtns: document.querySelectorAll('.feeling-btn'),
+  feelingFeedbackText: $('feeling-feedback-text'),
   btnChainNextModule: $('btn-chain-next-module'),
   btnCompleteHome: $('btn-complete-home'),
 
@@ -145,6 +148,7 @@ const els = {
   themeBtns: document.querySelectorAll('.theme-btn'),
   voiceActiveBadge: $('voice-active-badge'),
   voiceCurrentLabel: $('voice-current-label'),
+  voiceQualityTip: $('voice-quality-tip'),
   voiceSelect: $('voice-select'),
   providerBtns: document.querySelectorAll('.provider-btn'),
   aiVoiceConfigFields: $('ai-voice-config-fields'),
@@ -152,6 +156,9 @@ const els = {
   aiVoicePresetInput: $('ai-voice-preset'),
   btnSaveAiVoice: $('btn-save-ai-voice'),
   btnClearAiVoice: $('btn-clear-ai-voice'),
+  btnPrefMusic: $('btn-pref-music'),
+  btnPrefMic: $('btn-pref-mic'),
+  musicVolumeSlider: $('music-volume-slider'),
   supportBtns: document.querySelectorAll('.support-btn'),
   speedBtns: document.querySelectorAll('.speed-btn'),
   btnPrefVoice: $('btn-pref-voice'),
@@ -204,8 +211,25 @@ function syncVoiceConfig() {
     aiVoiceKey: appState.aiVoiceKey || '',
     aiVoicePreset: appState.aiVoicePreset || 'coral'
   });
+  ambientMusic.configure({
+    musicEnabled: appState.musicEnabled !== false,
+    musicVolume: typeof appState.musicVolume === 'number' ? appState.musicVolume : 0.22
+  });
   els.btnSessionVoiceToggle.textContent = appState.voiceEnabled ? 'Voix : ON' : 'Voix : OFF';
   els.btnSessionVoiceToggle.setAttribute('aria-pressed', String(appState.voiceEnabled));
+  if (els.btnSessionMusicToggle) {
+    const mOn = appState.musicEnabled !== false;
+    els.btnSessionMusicToggle.textContent = mOn ? 'Musique de fond : ON' : 'Musique de fond : OFF';
+    els.btnSessionMusicToggle.setAttribute('aria-pressed', String(mOn));
+  }
+  if (els.btnSessionMicToggle) {
+    const micOn = Boolean(appState.voiceCommandsEnabled && voiceCommands.active);
+    els.btnSessionMicToggle.textContent = micOn ? 'Micro mains libres : ON' : 'Micro mains libres : OFF';
+    els.btnSessionMicToggle.setAttribute('aria-pressed', String(micOn));
+  }
+  if (els.micHintBar) {
+    els.micHintBar.hidden = !(appState.voiceCommandsEnabled && voiceCommands.active);
+  }
 }
 
 function populateVoiceSelect(catalog) {
@@ -237,6 +261,9 @@ function updateVoiceStatusDisplay() {
   const isStudio = (appState.voiceProvider === 'openai' || appState.voiceProvider === 'elevenlabs') && Boolean(appState.aiVoiceKey);
   els.voiceCurrentLabel.textContent = `Voix active : ${activeLabel}.`;
   els.voiceActiveBadge.textContent = isStudio ? 'Voix IA Studio' : 'Prosodie fluide';
+  if (els.voiceQualityTip) {
+    els.voiceQualityTip.hidden = !voiceEngine.isUsingLegacyRoboticVoice();
+  }
 }
 
 // ==================== RENDU ÉCRAN D'ACCUEIL ====================
@@ -248,10 +275,10 @@ function renderHome() {
   const isInvalide = appState.profileMode === 'invalide';
   els.btnModeInvalide.setAttribute('aria-checked', String(isInvalide));
   els.btnModeValide.setAttribute('aria-checked', String(!isInvalide));
-  els.profileActiveBadge.textContent = isInvalide ? 'Mode Invalide actif' : 'Mode Valide actif';
+  els.profileActiveBadge.textContent = isInvalide ? 'Mode Invalide' : 'Mode Valide';
   els.profileExplanation.textContent = isInvalide
-    ? 'Mode Invalide : favorise le travail couché, assis sur chaise ou debout en appui sur chaise. Les exercices debout (squats, haltères) ne sont proposés qu’en sécurité d’équilibre absolue.'
-    : 'Mode Valide : autorise l’ensemble des positions sans restriction (debout libre, fentes, chaise, banc inclinable et sol).';
+    ? 'Mode Invalide : couché, assis sur chaise ou debout en appui sécurisé.'
+    : 'Mode Valide : toutes positions libres sans restriction.';
 
   // 2. Curseur Niveau Sportif + remplissage visuel progressif
   const lvl = LEVEL_META[appState.level] || LEVEL_META[0];
@@ -268,7 +295,7 @@ function renderHome() {
     btn.setAttribute('aria-pressed', String(idx === lvl.index));
   });
 
-  // 3. Progression du jour (vers 2 heures = 120 min) & pastilles parcours
+  // 3. Progression du jour (vers 2 heures = 120 min)
   const today = getTodayProgress(appState);
   const cappedMin = Math.min(120, today.minutes);
   const pct = Math.round((cappedMin / 120) * 100);
@@ -276,36 +303,32 @@ function renderHome() {
   els.dailyProgressBar.setAttribute('aria-valuenow', String(cappedMin));
   els.dailyProgressFill.style.width = `${pct}%`;
 
-  Object.entries(els.journeyPills).forEach(([id, pill]) => {
-    if (pill) pill.classList.toggle('journey-pill--done', today.completedModules.has(id));
-  });
-
   const nextStr = appState.nextDominance.strength === 'upper' ? 'Haut du corps' : 'Bas du corps';
   const nextPil = appState.nextDominance.pilates === 'upper' ? 'Haut du corps' : 'Bas du corps';
   els.dailyAlternanceLabel.textContent = `Alternance : ${nextStr}`;
 
-  // 4. Métadonnées dynamiques sur les 4 boutons
+  // 4. Métadonnées nettes sur les 4 grands boutons carrés
   els.moduleMeta.mental.textContent = today.completedModules.has('mental')
-    ? '✓ Fait aujourd’hui • Nouvelle variante prête'
-    : 'Cohérence 365, Box Breathing, Sophrologie';
+    ? 'Fait • Nouvelle variante'
+    : 'Hypnose • Cohérence • Sophro';
 
-  els.moduleMeta.pilates.textContent = `${today.completedModules.has('pilates') ? '✓ Fait • ' : ''}${nextPil} • ${lvl.label}`;
+  els.moduleMeta.pilates.textContent = `${nextPil} • ${lvl.label}`;
 
   const supportShort = appState.supportPreference === 'chair'
     ? 'Chaise'
     : appState.supportPreference === 'bench'
       ? 'Banc inclinable'
-      : 'Chaise / Banc';
-  els.moduleMeta.strength.textContent = `${today.completedModules.has('strength') ? '✓ Fait • ' : ''}${nextStr} • ${supportShort}`;
+      : 'Haltères & Banc';
+  els.moduleMeta.strength.textContent = `${nextStr} • ${supportShort}`;
 
   els.moduleMeta.stretching.textContent = today.completedModules.has('stretching')
-    ? '✓ Fait aujourd’hui • Nouvelle routine prête'
+    ? 'Fait • Nouvelle routine'
     : isInvalide
-      ? `Chaise, appui & couché • ${lvl.label}`
-      : `Mobilité globale & récupération • ${lvl.label}`;
+      ? 'Chaise, appui & couché'
+      : 'Mobilité & récupération';
 
   Object.entries(els.moduleBtns).forEach(([id, btn]) => {
-    btn.classList.toggle('module-btn--done', today.completedModules.has(id));
+    if (btn) btn.classList.toggle('module-tile--done', today.completedModules.has(id));
   });
 }
 
@@ -322,11 +345,24 @@ function renderSettings() {
     btn.classList.toggle('level-step-btn--active', active);
   });
 
-  // Voix & sons
+  // Voix, sons, musique de fond & micro mains libres
   els.btnPrefVoice.textContent = `Voix du Coach : ${appState.voiceEnabled ? 'ACTIVÉE' : 'COUPÉE'}`;
   els.btnPrefVoice.setAttribute('aria-pressed', String(appState.voiceEnabled));
   els.btnPrefSound.textContent = `Signaux doux (-5 s) : ${appState.soundEnabled ? 'ACTIVÉS' : 'COUPÉS'}`;
   els.btnPrefSound.setAttribute('aria-pressed', String(appState.soundEnabled));
+  if (els.btnPrefMusic) {
+    const mOn = appState.musicEnabled !== false;
+    els.btnPrefMusic.textContent = `Musique de fond : ${mOn ? 'ACTIVÉE' : 'COUPÉE'}`;
+    els.btnPrefMusic.setAttribute('aria-pressed', String(mOn));
+  }
+  if (els.btnPrefMic) {
+    const micPref = Boolean(appState.voiceCommandsEnabled);
+    els.btnPrefMic.textContent = `Micro mains libres : ${micPref ? 'ACTIVÉ' : 'DÉSACTIVÉ'}`;
+    els.btnPrefMic.setAttribute('aria-pressed', String(micPref));
+  }
+  if (els.musicVolumeSlider) {
+    els.musicVolumeSlider.value = String(Math.round((appState.musicVolume || 0.22) * 100));
+  }
 
   // Liste des voix FR & fournisseur Studio IA
   if (els.voiceSelect) {
@@ -388,6 +424,7 @@ function renderSettings() {
     const mins = Math.max(1, Math.round((entry.actualDurationSec || 0) / 60));
     const modeLabel = entry.profileMode === 'invalide' ? 'Mode Invalide' : 'Mode Valide';
     const domStr = entry.dominanceLabel ? ` • ${entry.dominanceLabel}` : '';
+    const feelStr = entry.feelingLabel ? ` • Ressenti : ${entry.feelingLabel}` : '';
 
     li.innerHTML = `
       <div class="history-item__top">
@@ -395,7 +432,7 @@ function renderSettings() {
         <span class="history-item__date">${dateFmt}</span>
       </div>
       <div class="history-item__meta">
-        ${mins} min • Niveau ${entry.levelLabel} • ${modeLabel}${domStr}
+        ${mins} min • Niveau ${entry.levelLabel} • ${modeLabel}${domStr}${feelStr}
       </div>
     `;
     els.historyList.appendChild(li);
@@ -432,8 +469,57 @@ function updateTimerRing(remainingSec, phaseDurationSec, state, paused) {
   }
 }
 
+function handleVoiceCommand(action) {
+  if (els.viewSession.hidden || !timerEngine) return;
+  if (action === 'pause') {
+    if (timerEngine.state !== 'briefing' && timerEngine.state !== 'completed' && !timerEngine.paused) {
+      setAlertBanner('Commande vocale : Pause', 'paused');
+      timerEngine.togglePause();
+    }
+  } else if (action === 'resume') {
+    if (timerEngine.state === 'briefing' || timerEngine.paused) {
+      setAlertBanner('Commande vocale : Poursuivre', 'work');
+      timerEngine.togglePause();
+    }
+  } else if (action === 'repeat') {
+    setAlertBanner('Commande vocale : Répéter les consignes', 'prep');
+    els.btnRepeatCues.click();
+  } else if (action === 'next') {
+    setAlertBanner('Commande vocale : Étape suivante', 'info');
+    timerEngine.nextStep();
+  } else if (action === 'end') {
+    setAlertBanner('Commande vocale : Terminer la séance', 'info');
+    els.btnEndSession.click();
+  }
+}
+
+function startVoiceCommandsIfEnabled() {
+  if (!appState.voiceCommandsEnabled) {
+    voiceCommands.stop();
+    syncVoiceConfig();
+    return;
+  }
+  const ok = voiceCommands.start({
+    onCommand: handleVoiceCommand,
+    onStatusChange: (status) => {
+      if (status === 'unsupported') {
+        appState = updatePreference('voiceCommandsEnabled', false);
+        setAlertBanner('Micro mains libres non pris en charge par ce navigateur.', 'info');
+        announceSR('Micro mains libres non pris en charge par ce navigateur.', true);
+      } else if (status === 'denied') {
+        appState = updatePreference('voiceCommandsEnabled', false);
+        setAlertBanner('Accès au micro refusé — boutons tactiles toujours actifs.', 'info');
+        announceSR('Accès au micro refusé.', true);
+      }
+      syncVoiceConfig();
+    }
+  });
+  if (ok) syncVoiceConfig();
+}
+
 function openModuleSession(moduleId, { isRenewal = false } = {}) {
   voiceEngine.unlockAudio();
+  ambientMusic.stop(true);
   if (timerEngine) {
     timerEngine.destroy();
     timerEngine = null;
@@ -483,6 +569,8 @@ function openModuleSession(moduleId, { isRenewal = false } = {}) {
     onComplete: handleSessionComplete,
     onAlertBanner: setAlertBanner
   });
+
+  startVoiceCommandsIfEnabled();
 
   const introText = isRenewal
     ? `Nouvelle variante prête : ${currentSession.title}. Équipement : ${currentSession.equipmentSummary}. Appuyez sur Démarrer la séance.`
@@ -563,6 +651,10 @@ function handleTimerUpdate(snap) {
 }
 
 function handleSessionComplete(elapsedSec, stoppedEarly) {
+  voiceCommands.stop();
+  ambientMusic.stop();
+  syncVoiceConfig();
+
   els.briefingPanel.hidden = true;
   els.activePanel.hidden = true;
   els.completePanel.hidden = false;
@@ -581,6 +673,15 @@ function handleSessionComplete(elapsedSec, stoppedEarly) {
   els.completeSummary.textContent =
     `${currentSession.title} • ${minsDone} min enregistrées • Cumul du jour : ${today.minutes} / 120 min.`;
 
+  // Réinitialisation du retour de ressenti
+  els.feelingBtns.forEach((btn) => {
+    btn.setAttribute('aria-pressed', 'false');
+    btn.classList.remove('level-step-btn--active');
+  });
+  if (els.feelingFeedbackText) {
+    els.feelingFeedbackText.textContent = 'Votre réponse adapte automatiquement l’intensité de votre prochaine séance.';
+  }
+
   const modMeta = getModuleMeta(currentSession.moduleId);
   if (modMeta.nextModuleId) {
     const nextMeta = getModuleMeta(modMeta.nextModuleId);
@@ -594,6 +695,11 @@ function handleSessionComplete(elapsedSec, stoppedEarly) {
       'Parcours complet achevé ! Votre corps et votre esprit ont reçu un entraînement de haute qualité.';
     els.btnChainNextModule.hidden = true;
   }
+
+  voiceEngine.speak(
+    'Comment avez-vous ressenti cette séance : trop facile, juste bien, ou trop difficile ?',
+    { tone: 'calm', interrupt: Boolean(stoppedEarly) }
+  );
 
   renderHome();
 }
@@ -677,6 +783,8 @@ function bindEvents() {
   els.btnEndSession.addEventListener('click', () => {
     if (!timerEngine) return;
     if (timerEngine.state === 'briefing') {
+      voiceCommands.stop();
+      ambientMusic.stop(true);
       timerEngine.destroy();
       timerEngine = null;
       showView('home');
@@ -687,6 +795,8 @@ function bindEvents() {
   });
 
   els.btnBackHome.addEventListener('click', () => {
+    voiceCommands.stop();
+    ambientMusic.stop(true);
     if (timerEngine) {
       timerEngine.destroy();
       timerEngine = null;
@@ -705,6 +815,81 @@ function bindEvents() {
     } else {
       voiceEngine.speak('Guidage vocal réactivé.', { tone: 'ui', interrupt: true });
     }
+  });
+
+  const toggleMusicPreference = (announce = true) => {
+    voiceEngine.unlockAudio();
+    const next = !(appState.musicEnabled !== false);
+    appState = updatePreference('musicEnabled', next);
+    syncVoiceConfig();
+    if (next) {
+      if (currentSession && timerEngine && timerEngine.state !== 'briefing' && timerEngine.state !== 'completed' && !timerEngine.paused) {
+        ambientMusic.startForModule(currentSession.moduleId);
+      }
+      if (announce) voiceEngine.speak('Musique de fond douce activée.', { tone: 'ui', interrupt: true });
+    } else {
+      ambientMusic.stop();
+      if (announce) voiceEngine.speak('Musique de fond coupée.', { tone: 'ui', interrupt: true });
+    }
+  };
+
+  if (els.btnSessionMusicToggle) {
+    els.btnSessionMusicToggle.addEventListener('click', () => toggleMusicPreference(true));
+  }
+
+  const toggleMicPreference = (inSession = false) => {
+    voiceEngine.unlockAudio();
+    if (!voiceCommands.isSupported()) {
+      appState = updatePreference('voiceCommandsEnabled', false);
+      syncVoiceConfig();
+      renderSettings();
+      const msg = 'Le micro mains libres n’est pas pris en charge par ce navigateur. Utilisez les grands boutons tactiles.';
+      announceSR(msg, true);
+      voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+      return;
+    }
+    const next = !appState.voiceCommandsEnabled;
+    appState = updatePreference('voiceCommandsEnabled', next);
+    if (next && inSession) {
+      startVoiceCommandsIfEnabled();
+    } else if (!next) {
+      voiceCommands.stop();
+    }
+    syncVoiceConfig();
+    renderSettings();
+    const msg = next
+      ? 'Micro mains libres activé. Vous pouvez dire Pause, Poursuivre, Répéter, Suivant ou Terminer.'
+      : 'Micro mains libres désactivé.';
+    announceSR(msg, true);
+    voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+  };
+
+  if (els.btnSessionMicToggle) {
+    els.btnSessionMicToggle.addEventListener('click', () => toggleMicPreference(true));
+  }
+
+  // Bilan de ressenti post-séance
+  els.feelingBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      voiceEngine.playUiConfirm();
+      const key = btn.dataset.feeling;
+      const meta = FEELING_META[key];
+      if (!meta) return;
+
+      appState = recordSessionFeeling(key);
+      els.feelingBtns.forEach((b) => {
+        const active = b.dataset.feeling === key;
+        b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('level-step-btn--active', active);
+      });
+      if (els.feelingFeedbackText) {
+        els.feelingFeedbackText.textContent = meta.summary;
+      }
+      announceSR(`Ressenti enregistré : ${meta.label}. ${meta.summary}`, true);
+      voiceEngine.speak(`Merci, c’est noté : ${meta.label}. ${meta.summary}`, { tone: 'calm', interrupt: true });
+      renderHome();
+    });
   });
 
   els.btnChainNextModule.addEventListener('click', () => {
@@ -814,6 +999,25 @@ function bindEvents() {
     if (appState.soundEnabled) voiceEngine.playStartWarn5s();
   });
 
+  if (els.btnPrefMusic) {
+    els.btnPrefMusic.addEventListener('click', () => {
+      toggleMusicPreference(true);
+      renderSettings();
+    });
+  }
+
+  if (els.btnPrefMic) {
+    els.btnPrefMic.addEventListener('click', () => toggleMicPreference(false));
+  }
+
+  if (els.musicVolumeSlider) {
+    els.musicVolumeSlider.addEventListener('input', (e) => {
+      const vol = Math.max(0.05, Math.min(0.55, Number(e.target.value) / 100));
+      appState = updatePreference('musicVolume', vol);
+      ambientMusic.configure({ musicVolume: vol });
+    });
+  }
+
   els.speedBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       voiceEngine.unlockAudio();
@@ -861,8 +1065,16 @@ function bindEvents() {
 // ==================== PWA : SERVICE WORKER & INSTALLATION ====================
 function initPWA() {
   if ('serviceWorker' in navigator) {
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloading) return;
+      swReloading = true;
+      window.location.reload();
+    });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch((err) => {
         console.warn('Service Worker non enregistré :', err);
       });
     });
@@ -895,6 +1107,9 @@ function initPWA() {
 
 // ==================== DÉMARRAGE ====================
 voiceEngine.onVoicesUpdated(populateVoiceSelect);
+voiceEngine.onSpeakingChange((speaking) => {
+  ambientMusic.setDucked(speaking);
+});
 renderHome();
 bindEvents();
 initPWA();

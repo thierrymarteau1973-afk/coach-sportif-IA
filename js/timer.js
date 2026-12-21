@@ -1,14 +1,50 @@
 /**
- * Moteur de chronomètre de séance haute précision pour Coach Sportif IA.
- * Phases :
- * - 'briefing' : présentation de la séance (prêt à démarrer)
- * - 'prep'     : description posturale chirurgicale & installation + ALERTE VOCALE À -5 SECONDES AVANT DÉBUT
- * - 'work'     : exécution active, relance technique à mi-parcours + ALERTE VOCALE À -5 SECONDES AVANT FIN
- * - 'rest'     : récupération entre séries/exercices avec transition fluide
- * - 'completed': fin de séance et sauvegarde
+ * Moteur de chronomètre de séance haute précision — « Coach Sportif IA » (v2)
+ * GARANTIES CLÉS :
+ * 1. CONSIGNES TOUJOURS COMPLÈTES : la phase d'installation attend systématiquement la fin intégrale
+ *    de la description posturale avant de lancer le compte à rebours final (-5 s avant début).
+ *    Aucune consigne de placement ou de sécurité n'est jamais coupée !
+ * 2. GUIDAGE & ENCOURAGEMENTS RÉCURRENTS SUR TOUTE LA DURÉE DE CHAQUE EXERCICE :
+ *    - En Pilates & Musculation/Callisthénie : relances motivantes et rappels techniques à 25%, 50% (consigne dédiée) et 75%.
+ *    - En Préparation mentale : accompagnement respiratoire et apaisant continu toutes les ~28 secondes (zéro long silence).
+ *    - En Étirements doux : rappels de relâchement respiratoire à 30%, 50% (changement de côté / détente) et 75%.
+ * 3. ALERTES EXACTES À -5 SECONDES AVANT DÉBUT ET -5 SECONDES AVANT FIN de chaque exercice.
  */
 
 import { voiceEngine } from './voice.js';
+import { ambientMusic } from './ambient-music.js';
+
+const ACTIVE_CUES_EARLY = [
+  'Très beau départ ! Gardez le dos bien aligné, les épaules basses et le souffle fluide.',
+  'Excellent rythme ! Engagez bien le centre et contrôlez chaque centimètre du mouvement.',
+  'C’est parfait, restez bien stable sur vos appuis et respirez régulièrement.',
+  'Superbe maîtrise ! Ne vous précipitez pas, la qualité du geste fait toute la différence.'
+];
+
+const ACTIVE_CUES_LATE = [
+  'Vous êtes dans le dernier quart ! Restez solide sur votre posture, vous gérez parfaitement !',
+  'Continuez comme ça, encore quelques secondes ! Gardez un gainage propre jusqu’au bout !',
+  'Bravo, vous tenez un rythme remarquable ! Gardez le contrôle et le souffle actif !',
+  'Dernière ligne droite sur cet exercice ! Restez concentré et précis jusqu’au signal !'
+];
+
+const STRETCH_CUES_EARLY = [
+  'Installez-vous sans forcer. Sur chaque expiration longue, laissez les tensions se relâcher doucement.',
+  'Respirez calmement par le ventre, relâchez la mâchoire et laissez le poids du corps agir.'
+];
+
+const STRETCH_CUES_LATE = [
+  'Prenez encore deux respirations profondes et appréciez la souplesse qui s’installe tranquillement.',
+  'Relâchez les épaules sur la dernière expiration, sans aucun à-coup.'
+];
+
+const MENTAL_RECURRING_CUES = [
+  'Restez simplement connecté à la régularité de votre souffle. Inspirez calmement par le nez, expirez longuement et relâchez les épaules.',
+  'Votre rythme est juste et apaisé. Sentez la stabilité de vos appuis et la tranquillité qui s’installe dans tout le corps.',
+  'Laissez passer les pensées sans vous y accrocher, et revenez doucement à la sensation de l’air frais à l’inspiration et tiède à l’expiration.',
+  'Chaque cycle respiratoire renforce votre calme intérieur et votre clarté mentale. Continuez exactement à cette cadence.',
+  'Relâchez le front, la mâchoire et les mains. Vous êtes parfaitement centré, serein et disponible.'
+];
 
 export class WorkoutTimerEngine {
   constructor(session, callbacks) {
@@ -23,13 +59,20 @@ export class WorkoutTimerEngine {
     this.elapsedTotalSec = 0;
     this.intervalId = null;
 
-    // Drapeaux anti-doublon par étape/phase
-    this.flags = {
+    this.flags = this._createEmptyFlags();
+  }
+
+  _createEmptyFlags() {
+    return {
+      briefingDone: false,
       warnStart5s: false,
+      earlyCueSpoken: false,
       midCueSpoken: false,
+      lateCueSpoken: false,
+      lastMentalCueElapsed: 0,
+      mentalCueCursor: 0,
       warnEnd5s: false,
-      waitingForBriefingEnd: false,
-      briefingHoldTicks: 0
+      waitingForBriefingEnd: false
     };
   }
 
@@ -37,14 +80,10 @@ export class WorkoutTimerEngine {
     return this.session.steps[this.stepIndex] || null;
   }
 
-  get progressRatio() {
-    const total = Math.max(1, this.session.steps.length);
-    return Math.min(1, this.stepIndex / total);
-  }
-
   startSession() {
     voiceEngine.unlockAudio();
     voiceEngine.requestWakeLock();
+    ambientMusic.startForModule(this.session.moduleId);
     this.stepIndex = 0;
     this.elapsedTotalSec = 0;
     this.paused = false;
@@ -62,14 +101,19 @@ export class WorkoutTimerEngine {
     this.paused = !this.paused;
     if (this.paused) {
       voiceEngine.stopSpeech();
+      ambientMusic.pause();
       voiceEngine.playUiConfirm();
-      voiceEngine.speak('Séance mise en pause. Appuyez sur Poursuivre quand vous êtes prêt.', {
+      voiceEngine.speak('Séance en pause. Dites Poursuivre ou appuyez sur le bouton quand vous êtes prêt.', {
         tone: 'ui',
         interrupt: true
       });
     } else {
       voiceEngine.unlockAudio();
+      ambientMusic.resume(this.session.moduleId);
       voiceEngine.playUiConfirm();
+      if (this.state === 'prep' && !this.flags.briefingDone) {
+        this.flags.briefingDone = true;
+      }
       voiceEngine.speak('Reprise de la séance.', {
         tone: this.session.tone,
         interrupt: true
@@ -83,8 +127,19 @@ export class WorkoutTimerEngine {
     if (!step) return;
     voiceEngine.unlockAudio();
     const text = step.briefingText || `${step.name}. ${step.setup} ${step.execution}`;
-    voiceEngine.speak(text, { tone: this.session.tone, interrupt: true });
-    this.cb.onAlertBanner?.('Lecture complète des consignes posturales en cours…', 'info');
+    if (this.state === 'prep') {
+      this.flags.briefingDone = false;
+      if (this.remainingSec < 6) this.remainingSec = 6;
+      this.flags.warnStart5s = false;
+    }
+    voiceEngine.speak(text, {
+      tone: this.session.tone,
+      interrupt: true,
+      onEnd: () => {
+        if (this.state === 'prep') this.flags.briefingDone = true;
+      }
+    });
+    this.cb.onAlertBanner?.('Lecture complète des consignes posturales…', 'prep');
   }
 
   nextStep() {
@@ -110,6 +165,7 @@ export class WorkoutTimerEngine {
   stopEarly() {
     this._stopLoop();
     voiceEngine.stopSpeech();
+    ambientMusic.stop();
     voiceEngine.releaseWakeLock();
     this.state = 'completed';
     this._emit();
@@ -119,6 +175,7 @@ export class WorkoutTimerEngine {
   destroy() {
     this._stopLoop();
     voiceEngine.stopSpeech();
+    ambientMusic.stop(true);
     voiceEngine.releaseWakeLock();
   }
 
@@ -134,33 +191,33 @@ export class WorkoutTimerEngine {
     }
   }
 
-  _resetFlags() {
-    this.flags = {
-      warnStart5s: false,
-      midCueSpoken: false,
-      warnEnd5s: false,
-      waitingForBriefingEnd: false,
-      briefingHoldTicks: 0
-    };
-  }
-
   _enterPrep() {
     const step = this.currentStep;
     if (!step) {
       this._finishSession();
       return;
     }
-    this._resetFlags();
+    this.flags = this._createEmptyFlags();
     this.state = 'prep';
-    this.phaseDurationSec = Math.max(8, step.prepDuration || 18);
+    // Minimum 10 s d'installation ; le chrono attendra la fin COMPLÈTE de la voix avant de passer sous 6 s
+    this.phaseDurationSec = Math.max(10, step.prepDuration || 18);
     this.remainingSec = this.phaseDurationSec;
 
-    this.cb.onAlertBanner?.('Installation & consignes posturales', 'prep');
+    this.cb.onAlertBanner?.('Écoute complète des consignes & installation', 'prep');
 
-    // Lecture vocale chirurgicale complète
+    const stepAtStart = this.stepIndex;
     voiceEngine.speak(step.briefingText, {
       tone: this.session.tone,
-      interrupt: true
+      interrupt: true,
+      onEnd: () => {
+        if (this.state === 'prep' && this.stepIndex === stepAtStart) {
+          this.flags.briefingDone = true;
+          // Une fois la consigne terminée, si le décompte est encore > 7s on laisse 6s propres pour se caler
+          if (this.remainingSec > 7) {
+            this.remainingSec = 7;
+          }
+        }
+      }
     });
 
     this._emit();
@@ -172,21 +229,25 @@ export class WorkoutTimerEngine {
       this._finishSession();
       return;
     }
-    this._resetFlags();
+    this.flags = this._createEmptyFlags();
     this.state = 'work';
     this.phaseDurationSec = Math.max(10, step.workDuration || 45);
     this.remainingSec = this.phaseDurationSec;
 
     voiceEngine.playStartGo();
 
-    const startLine = this.session.moduleId === 'mental'
-      ? 'Commencez doucement. Laissez le souffle guider votre rythme.'
-      : this.session.moduleId === 'stretching'
-        ? 'Installez-vous dans l’étirement en expirant calmement.'
-        : 'Top ! C’est parti ! Gardez une posture impeccable !';
+    let startLine;
+    if (this.session.moduleId === 'mental') {
+      const bp = step.breathPattern?.label ? ` Rythme : ${step.breathPattern.label}.` : '';
+      startLine = `C’est parti en douceur.${bp} Inspirez calmement par le nez, puis expirez longuement.`;
+    } else if (this.session.moduleId === 'stretching') {
+      startLine = 'Installez-vous progressivement dans l’étirement en expirant doucement.';
+    } else {
+      startLine = 'Top ! C’est parti ! Gardez une posture impeccable et un souffle régulier !';
+    }
 
     voiceEngine.speak(startLine, {
-      tone: this.session.tone === 'calm' ? 'calm' : this.session.tone === 'gentle' ? 'gentle' : 'energetic',
+      tone: this.session.tone,
       interrupt: true
     });
     this.cb.onAlertBanner?.('Exercice en cours', 'work');
@@ -195,15 +256,15 @@ export class WorkoutTimerEngine {
 
   _enterRest() {
     const step = this.currentStep;
-    this._resetFlags();
+    this.flags = this._createEmptyFlags();
     this.state = 'rest';
-    this.phaseDurationSec = Math.max(8, step.restAfter || 15);
+    this.phaseDurationSec = Math.max(10, step.restAfter || 15);
     this.remainingSec = this.phaseDurationSec;
 
     voiceEngine.playEndDone();
     const restLine = this.session.moduleId === 'mental' || this.session.moduleId === 'stretching'
-      ? 'Relâchez doucement et reprenez une respiration libre.'
-      : 'Stop ! Superbe effort ! Récupérez et respirez calmement.';
+      ? 'Relâchez doucement, reprenez une respiration naturelle et préparez la suite.'
+      : 'Stop ! Bravo, superbe série ! Relâchez les épaules, buvez une petite gorgée si besoin et respirez calmement.';
 
     voiceEngine.speak(restLine, {
       tone: this.session.tone,
@@ -217,18 +278,83 @@ export class WorkoutTimerEngine {
     this._stopLoop();
     this.state = 'completed';
     this.remainingSec = 0;
+    ambientMusic.stop();
     voiceEngine.playSessionComplete();
     voiceEngine.releaseWakeLock();
 
     const bravo = this.session.moduleId === 'mental'
-      ? 'Votre séance de préparation mentale est terminée. Vous êtes centré, calme et disponible.'
+      ? 'Votre séance de préparation mentale est terminée. Bravo, vous êtes calme, aligné et concentré.'
       : this.session.moduleId === 'stretching'
-        ? 'Votre séance d’étirements doux est terminée. Excellent travail de mobilité et de récupération.'
-        : 'Bravo ! Séance terminée avec brio ! Votre historique et votre alternance haut et bas du corps ont été mis à jour.';
+        ? 'Votre séance d’étirements et de retour au calme est terminée. Excellent travail pour votre mobilité et votre récupération.'
+        : 'Félicitations ! Séance terminée avec brio ! Votre historique et votre alternance haut et bas du corps sont enregistrés.';
 
     voiceEngine.speak(bravo, { tone: this.session.tone, interrupt: true });
     this._emit();
     this.cb.onComplete?.(this.elapsedTotalSec, false);
+  }
+
+  _speakRecurringWorkGuidance(step, elapsedInWork) {
+    // Ne jamais déclencher une relance dans les 10 dernières secondes (réservé à l'alerte -5 s)
+    if (this.remainingSec <= 10 || voiceEngine.isSpeaking) return;
+
+    const total = this.phaseDurationSec;
+
+    // 1. Préparation mentale : accompagnement calme récurrent toutes les ~28 secondes
+    if (this.session.moduleId === 'mental') {
+      const midPoint = Math.floor(total / 2);
+      if (!this.flags.midCueSpoken && elapsedInWork >= midPoint && step.midCue) {
+        this.flags.midCueSpoken = true;
+        this.flags.lastMentalCueElapsed = elapsedInWork;
+        voiceEngine.speak(step.midCue, { tone: 'calm', interrupt: false });
+        return;
+      }
+      if (elapsedInWork >= 25 && (elapsedInWork - this.flags.lastMentalCueElapsed) >= 28) {
+        this.flags.lastMentalCueElapsed = elapsedInWork;
+        const cue = MENTAL_RECURRING_CUES[(this.stepIndex + this.flags.mentalCueCursor) % MENTAL_RECURRING_CUES.length];
+        this.flags.mentalCueCursor += 1;
+        voiceEngine.speak(cue, { tone: 'calm', interrupt: false });
+      }
+      return;
+    }
+
+    // 2. Étirements doux : rappels de détente à 30%, 50% (changement côté / consigne) et 75%
+    if (this.session.moduleId === 'stretching') {
+      if (!this.flags.earlyCueSpoken && total >= 35 && elapsedInWork >= Math.floor(total * 0.28)) {
+        this.flags.earlyCueSpoken = true;
+        const cue = STRETCH_CUES_EARLY[this.stepIndex % STRETCH_CUES_EARLY.length];
+        voiceEngine.speak(cue, { tone: 'gentle', interrupt: false });
+        return;
+      }
+      if (!this.flags.midCueSpoken && elapsedInWork >= Math.floor(total * 0.50) && step.midCue) {
+        this.flags.midCueSpoken = true;
+        voiceEngine.speak(step.midCue, { tone: 'gentle', interrupt: false });
+        return;
+      }
+      if (!this.flags.lateCueSpoken && total >= 45 && elapsedInWork >= Math.floor(total * 0.76)) {
+        this.flags.lateCueSpoken = true;
+        const cue = STRETCH_CUES_LATE[this.stepIndex % STRETCH_CUES_LATE.length];
+        voiceEngine.speak(cue, { tone: 'gentle', interrupt: false });
+      }
+      return;
+    }
+
+    // 3. Pilates & Musculation / Callisthénie : encouragements et rappels techniques récurrents (25%, 50%, 75%)
+    if (!this.flags.earlyCueSpoken && total >= 35 && elapsedInWork >= Math.floor(total * 0.25)) {
+      this.flags.earlyCueSpoken = true;
+      const cue = ACTIVE_CUES_EARLY[(this.stepIndex + step.setIndex) % ACTIVE_CUES_EARLY.length];
+      voiceEngine.speak(cue, { tone: 'energetic', interrupt: false });
+      return;
+    }
+    if (!this.flags.midCueSpoken && total >= 20 && elapsedInWork >= Math.floor(total * 0.50) && step.midCue) {
+      this.flags.midCueSpoken = true;
+      voiceEngine.speak(step.midCue, { tone: 'energetic', interrupt: false });
+      return;
+    }
+    if (!this.flags.lateCueSpoken && total >= 40 && elapsedInWork >= Math.floor(total * 0.76)) {
+      this.flags.lateCueSpoken = true;
+      const cue = ACTIVE_CUES_LATE[(this.stepIndex + step.setIndex) % ACTIVE_CUES_LATE.length];
+      voiceEngine.speak(cue, { tone: 'energetic', interrupt: false });
+    }
   }
 
   _tick() {
@@ -242,12 +368,11 @@ export class WorkoutTimerEngine {
 
     this.elapsedTotalSec += 1;
 
-    // Pendant la phase d'installation : si la voix lit encore la description posturale
-    // quand le compteur arrive à 6 secondes, on lui laisse finir (max 35 s de marge)
-    // afin que l'alerte -5 s avant début ne coupe jamais une consigne de sécurité !
-    if (this.state === 'prep' && this.remainingSec === 6 && voiceEngine.isSpeaking && this.flags.briefingHoldTicks < 35) {
-      this.flags.briefingHoldTicks += 1;
+    // GARANTIE ZERO COUPURE : tant que la consigne posturale complète n'a pas fini de parler,
+    // le décompte patiente à 6 secondes afin de ne JAMAIS couper une description avant le signal -5 s !
+    if (this.state === 'prep' && this.remainingSec <= 6 && !this.flags.briefingDone && voiceEngine.voiceEnabled) {
       this.flags.waitingForBriefingEnd = true;
+      this.remainingSec = 6;
       this._emit();
       return;
     }
@@ -255,13 +380,13 @@ export class WorkoutTimerEngine {
 
     this.remainingSec -= 1;
 
-    // === GESTION PHASE PREP (Alerte vocale -5 secondes avant début) ===
+    // === PHASE PREP : Alerte vocale obligatoire à -5 s avant début ===
     if (this.state === 'prep') {
       if (this.remainingSec === 5 && !this.flags.warnStart5s) {
         this.flags.warnStart5s = true;
         voiceEngine.playStartWarn5s();
         const msg = this.session.moduleId === 'mental'
-          ? 'Début dans cinq secondes.'
+          ? 'Nous commençons dans cinq secondes.'
           : 'Attention, début de l’exercice dans cinq secondes !';
         voiceEngine.speak(msg, {
           tone: this.session.moduleId === 'mental' ? 'calm' : 'alert',
@@ -278,27 +403,13 @@ export class WorkoutTimerEngine {
       }
     }
 
-    // === GESTION PHASE WORK (Relance technique + Alerte vocale -5 secondes avant fin) ===
+    // === PHASE WORK : Relances récurrentes + Alerte vocale obligatoire à -5 s avant fin ===
     else if (this.state === 'work') {
       const elapsedInWork = this.phaseDurationSec - this.remainingSec;
 
-      // Relance vocale motivante ou guidage à mi-exercice (si au moins 16 s d'effort)
-      const midPoint = Math.floor(this.phaseDurationSec / 2);
-      if (
-        !this.flags.midCueSpoken &&
-        this.phaseDurationSec >= 16 &&
-        elapsedInWork === midPoint &&
-        this.remainingSec > 8 &&
-        step.midCue
-      ) {
-        this.flags.midCueSpoken = true;
-        voiceEngine.speak(step.midCue, {
-          tone: this.session.tone,
-          interrupt: false
-        });
-      }
+      this._speakRecurringWorkGuidance(step, elapsedInWork);
 
-      // Repères sonores doux de respiration pour Cohérence cardiaque (Mental)
+      // Repères sonores doux de respiration pour Cohérence cardiaque
       if (this.session.moduleId === 'mental' && step.breathPattern && this.remainingSec > 7) {
         const bp = step.breathPattern;
         const cycle = (bp.inhale || 4) + (bp.holdIn || 0) + (bp.exhale || 4) + (bp.holdOut || 0);
@@ -312,14 +423,14 @@ export class WorkoutTimerEngine {
         }
       }
 
-      // Alerte vocale obligatoire à -5 secondes avant la fin de chaque exercice
+      // Alerte vocale obligatoire à -5 s avant fin de chaque exercice
       if (this.remainingSec === 5 && !this.flags.warnEnd5s) {
         this.flags.warnEnd5s = true;
         voiceEngine.playEndWarn5s();
         const endMsg = this.session.moduleId === 'mental'
           ? 'Plus que cinq secondes sur cette étape.'
           : this.session.moduleId === 'stretching'
-            ? 'Plus que cinq secondes, relâchez doucement ensuite.'
+            ? 'Plus que cinq secondes, puis relâchez tout en douceur.'
             : 'Plus que cinq secondes ! Tenez bon jusqu’au bout !';
         voiceEngine.speak(endMsg, {
           tone: this.session.moduleId === 'mental' ? 'calm' : 'alert',
@@ -346,8 +457,15 @@ export class WorkoutTimerEngine {
       }
     }
 
-    // === GESTION PHASE REST ===
+    // === PHASE REST ===
     else if (this.state === 'rest') {
+      if (this.remainingSec === 5 && this.phaseDurationSec >= 12) {
+        voiceEngine.playStartWarn5s();
+        voiceEngine.speak('Préparez-vous pour la suite dans cinq secondes.', {
+          tone: this.session.tone,
+          interrupt: true
+        });
+      }
       if (this.remainingSec <= 0) {
         if (this.stepIndex + 1 < this.session.steps.length) {
           this.stepIndex += 1;

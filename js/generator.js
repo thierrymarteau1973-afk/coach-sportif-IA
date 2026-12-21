@@ -93,21 +93,21 @@ function filterByProfileAndLevel(list, profileMode, level) {
 function buildSurgicalBriefing(ex, { level, profileMode, setIndex, totalSets, isFirstSet }) {
   const levelCue = ex.levelGuidance?.[level] || '';
   const invalideNote = (profileMode === 'invalide' && ex.invalideAdaptation)
-    ? ` Consigne sécurité équilibre : ${ex.invalideAdaptation}`
+    ? ` Pour protéger votre équilibre en toute sécurité : ${ex.invalideAdaptation}`
     : '';
 
   if (!isFirstSet) {
-    return `Série ${setIndex} sur ${totalSets} : ${ex.name}. Replacez vos appuis avec précision. ${levelCue} Préparez votre souffle.`;
+    return `On attaque la série ${setIndex} sur ${totalSets} pour ${ex.name}. Reprenez calmement vos appuis. ${levelCue} Préparez votre respiration.`;
   }
 
   const parts = [
-    `${ex.name}.`,
-    totalSets > 1 ? `Nous faisons ${totalSets} séries.` : '',
-    `Installation : ${ex.setup}`,
+    `Prochain mouvement : ${ex.name}.`,
+    totalSets > 1 ? `Nous allons réaliser ${totalSets} séries ensemble.` : '',
+    `Voici comment bien vous placer. ${ex.setup}`,
     invalideNote,
-    `Exécution : ${ex.execution}`,
-    levelCue ? `Calibration niveau ${LEVEL_META[level].label} : ${levelCue}` : '',
-    ex.safety ? `Sécurité : ${ex.safety}` : ''
+    `Pour le geste et la respiration : ${ex.execution}`,
+    levelCue ? `Pour votre niveau ${LEVEL_META[level].label} : ${levelCue}` : '',
+    ex.safety ? `Point sécurité essentiel : ${ex.safety}` : ''
   ];
   return parts.filter(Boolean).join(' ');
 }
@@ -174,15 +174,18 @@ function generatePilatesSession(state, forceAlternateSeed = 0) {
   const recent = state.recentExercises.pilates || [];
   const filtered = filterByProfileAndLevel(PILATES_EXERCISES, profileMode, level);
 
-  // Calibrage temporel par niveau pour viser exactement ~45 min (2700 s)
-  const config = [
-    // Débutant : 2 séries, effort 45s, récup 25s, prep 25s -> ~10 exercices principaux + 3 échauffement + 2 retour au calme
+  // Calibrage temporel par niveau + ajustement adaptatif issu du bilan de ressenti
+  const bias = Number(state.effortBiasSec) || 0;
+  const baseConfig = [
     { sets: 2, work: 45, rest: 25, firstPrep: 24, nextPrep: 10, warmupWork: 60, cooldownWork: 90, mainSlots: 10 },
-    // Moyen : 3 séries, effort 50s, récup 20s -> ~8 exercices principaux
     { sets: 3, work: 50, rest: 20, firstPrep: 22, nextPrep: 10, warmupWork: 60, cooldownWork: 90, mainSlots: 8 },
-    // Confirmé : 3 séries, effort 60s, récup 15s -> ~8 exercices principaux
     { sets: 3, work: 60, rest: 15, firstPrep: 20, nextPrep: 8, warmupWork: 55, cooldownWork: 85, mainSlots: 8 }
   ][level];
+  const config = {
+    ...baseConfig,
+    work: Math.max(30, baseConfig.work + bias),
+    rest: Math.max(12, baseConfig.rest - bias)
+  };
 
   const warmups = filtered.filter((e) => e.phase === 'warmup');
   const cooldowns = filtered.filter((e) => e.phase === 'cooldown');
@@ -354,14 +357,17 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
     );
   }
 
-  const config = [
-    // Débutant : 2 séries, effort 40s, récup 30s
+  const bias = Number(state.effortBiasSec) || 0;
+  const baseConfig = [
     { sets: 2, work: 40, rest: 30, firstPrep: 25, nextPrep: 10, mainSlots: 9 },
-    // Moyen : 3 séries, effort 45s, récup 25s
     { sets: 3, work: 45, rest: 25, firstPrep: 22, nextPrep: 10, mainSlots: 8 },
-    // Confirmé : 3 séries, effort 55s, récup 20s
     { sets: 3, work: 55, rest: 20, firstPrep: 20, nextPrep: 8, mainSlots: 8 }
   ][level];
+  const config = {
+    ...baseConfig,
+    work: Math.max(25, baseConfig.work + bias),
+    rest: Math.max(15, baseConfig.rest - bias)
+  };
 
   const warmups = filtered.filter((e) => e.phase === 'warmup');
   const cooldowns = filtered.filter((e) => e.phase === 'cooldown');
