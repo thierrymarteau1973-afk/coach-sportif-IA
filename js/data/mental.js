@@ -1,0 +1,347 @@
+/**
+ * Bibliothèque de Préparation Mentale (15 minutes = 900 secondes)
+ * Synthèse de protocoles ouverts civils et militaires :
+ * - Cohérence cardiaque (méthode 365, respiration 5-5, respiration parasympathique 4-6)
+ * - Respiration tactique militaire (Box Breathing 4-4-4-4, régulation du système nerveux autonome)
+ * - Sophrologie (relaxation dynamique, lecture du corps, futurisation positive)
+ * - Autohypnose (induction sensorielle, ancrage kinesthésique, visualisation motrice de précision)
+ */
+
+export const MENTAL_PROTOCOLS = [
+  {
+    id: 'mental_ancrage_operationnel',
+    name: 'Ancrage Opérationnel & Cohérence 365',
+    subtitle: 'Cohérence cardiaque 5-5, sophrologie corporelle et autohypnose de concentration',
+    sourceRef: 'Cohérence Cardiaque 365 (Dr O’Hare) & Préparation Mentale Opérationnelle',
+    totalDuration: 900,
+    steps: [
+      {
+        id: 'm1_install',
+        name: 'Installation posturale & coupure des tensions',
+        phase: 'Sophrologie — Mise en condition',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Chaise stable ou tapis',
+        prepDuration: 20,
+        duration: 120,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, label: '4 s inspiration • 6 s expiration' },
+        setup: 'Installez-vous confortablement, soit assis bien au fond d’une chaise stable, pieds posés à plat au sol écartés de la largeur du bassin, dos soutenu par le dossier, mains posées paumes vers le bas sur les cuisses ; soit allongé sur le dos, jambes décroisées, bras légèrement écartés du buste. Relâchez la mâchoire et décollez légèrement la langue du palais.',
+        execution: 'Prenez conscience de chaque point d’appui de votre corps contre la chaise ou le sol : vos talons, l’arrière de vos cuisses, votre bassin, vos omoplates. Sur chaque inspiration douce par le nez pendant quatre secondes, sentez votre ventre se soulever calmement. Sur chaque expiration longue par la bouche pendant six secondes, laissez vos épaules descendre loin des oreilles et évacuez toutes les préoccupations de la journée.',
+        midCue: 'Sentez le poids de vos avant-bras et de vos mains devenir agréablement lourd sur vos cuisses ou le tapis. Votre mental ralentit et devient clair, stable et disponible.',
+        safety: 'Ne forcez jamais l’amplitude respiratoire ; laissez le souffle fluide et silencieux.'
+      },
+      {
+        id: 'm1_coherence',
+        name: 'Cohérence cardiaque rythmée 5-5',
+        phase: 'Cohérence cardiaque — Régulation autonome',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 300,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: '5 s inspiration • 5 s expiration (6 cycles/min)' },
+        setup: 'Gardez le buste long et détendu, la nuque alignée dans le prolongement de la colonne vertébrale, menton légèrement rentré. Posez si vous le souhaitez une main sur votre abdomen pour sentir le mouvement respiratoire au toucher.',
+        execution: 'Nous entrons en cohérence cardiaque à six respirations par minute. Inspirez lentement et régulièrement par le nez pendant cinq secondes en laissant le ventre puis les côtes s’ouvrir sans soulever les épaules. Enchaînez sans bloquer avec une expiration souple et continue par la bouche ou le nez pendant cinq secondes. Maintenez ce balancier régulier comme une vague calme qui synchronise votre cœur et votre système nerveux.',
+        midCue: 'Vous êtes au cœur de la cohérence cardiaque. Votre variabilité cardiaque s’harmonise, le cortisol diminue et votre lucidité augmente. Restez simplement calé sur cinq secondes d’inspiration et cinq secondes d’expiration.',
+        safety: 'Si cinq secondes paraissent longues aujourd’hui, passez naturellement à quatre secondes sans crispation.'
+      },
+      {
+        id: 'm1_sophro_scan',
+        name: 'Scan corporel sophrologique en 5 zones',
+        phase: 'Sophrologie — Relâchement dynamique',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 210,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, label: 'Souffle lent et profond' },
+        setup: 'Conservez vos appuis parfaitement stables, mains détendues. Portez votre attention uniquement sur vos sensations internes, zone après zone.',
+        execution: 'Relâchez d’abord la première zone : le front, les tempes, les paupières, les joues et la mâchoire. Descendez vers la deuxième zone : la nuque, les trapèzes et les deux épaules qui s’abaissent sur chaque expiration. Passez à la troisième zone : la poitrine, le haut du dos et les bras jusqu’au bout des doigts. Relâchez la quatrième zone : le ventre souple et le bas du dos. Enfin, la cinquième zone : le bassin, les cuisses, les mollets et les pieds solidement ancrés.',
+        midCue: 'Tout votre corps forme désormais une unité calme, tonique et disponible. Sentez la présence précise de vos articulations et de vos appuis sans aucune tension parasite.',
+        safety: 'Respirez librement sans apnée prolongée et ajustez légèrement votre position si un point de pression gêne.'
+      },
+      {
+        id: 'm1_autohypnose',
+        name: 'Autohypnose : Ancrage de force calme',
+        phase: 'Autohypnose — Visualisation motrice',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 205,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: 'Respiration posée et régulière' },
+        setup: 'Pressez très doucement le pouce et l’index de chaque main l’un contre l’autre pour créer un ancrage tactile simple et précis. Gardez la colonne longue et sereine.',
+        execution: 'En ressentant le contact exact entre votre pouce et votre index, imaginez une chaleur stable et maîtrisée qui naît au centre de votre poitrine et se diffuse dans votre dos, vos bras et vos jambes. Projetez-vous mentalement en train d’exécuter vos prochains mouvements avec une précision chirurgicale, une respiration fluide et une maîtrise totale de votre équilibre. Chaque fois que vous ressentirez ce contact ou cette respiration calme, cette concentration tranquille reviendra instantanément.',
+        midCue: 'Sentez la confiance tranquille s’installer. Vous n’avez rien à prouver, seulement à exécuter chaque geste avec présence, discipline et respect de votre corps.',
+        safety: 'Relâchez le contact des doigts dans les trente dernières secondes et préparez un retour tonique.'
+      },
+      {
+        id: 'm1_reprise',
+        name: 'Désophronisation & réveil tonique',
+        phase: 'Intégration — Prêt pour l’action',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 10,
+        duration: 65,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0, label: 'Respiration dynamisante' },
+        setup: 'Prenez deux inspirations plus profondes et toniques pour réactiver votre vigilance musculaire.',
+        execution: 'Commencez par mobiliser doucement les orteils et les chevilles, puis les doigts et les poignets. Faites deux cercles lents des épaules vers l’arrière, étirez la colonne vers le haut comme si un fil tirait le sommet du crâne. Vous êtes calme, concentré et prêt à aborder la suite de votre entraînement ou de votre journée.',
+        midCue: 'Gardez cette clarté mentale et cette qualité de présence tout au long de votre séance.',
+        safety: 'Si vous étiez allongé, passez d’abord sur le côté avant de vous redresser tranquillement.'
+      }
+    ]
+  },
+  {
+    id: 'mental_respiration_tactique',
+    name: 'Respiration Tactique & Résilience Mentale',
+    subtitle: 'Box Breathing militaire 4-4-4-4, gestion du stress et programmation de l’effort',
+    sourceRef: 'Box Breathing Tactique & Protocole de Préparation Mentale Sportive de Haut Niveau',
+    totalDuration: 900,
+    steps: [
+      {
+        id: 'm2_ancrage',
+        name: 'Alignement vertical & ancrage des appuis',
+        phase: 'Mise en place — Vigilance calme',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Chaise stable ou tapis',
+        prepDuration: 20,
+        duration: 115,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0, label: '4 s inspiration • 4 s expiration' },
+        setup: 'Asseyez-vous bien stable sur une chaise, pieds solidement ancrés au sol à largeur de hanches, genoux alignés au-dessus des chevilles, dos droit mais sans raideur, mains à plat sur les cuisses. Ou allongez-vous sur le dos, talons posés, nuque longue.',
+        execution: 'Fixez votre attention sur la stabilité absolue de votre socle. Vos pieds et votre bassin sont solides comme un roc. Inspirez calmement par le nez pendant quatre secondes en remplissant d’abord le bas du ventre puis la cage thoracique. Expirez par la bouche pendant quatre secondes en abaissant les épaules et en libérant toute crispation de la nuque.',
+        midCue: 'Votre respiration est votre gouvernail. Plus le souffle est régulier, plus l’esprit est tranchant et serein.',
+        safety: 'Ne crispez pas les cervicales ; la tête reste équilibrée au-dessus des épaules.'
+      },
+      {
+        id: 'm2_box_breathing',
+        name: 'Respiration carrée tactique (Box Breathing 4-4-4-4)',
+        phase: 'Protocole militaire — Maîtrise du stress',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 270,
+        breathPattern: { inhale: 4, holdIn: 4, exhale: 4, holdOut: 4, label: '4 s Insp • 4 s Pause • 4 s Exp • 4 s Pause' },
+        setup: 'Gardez le buste grand, les côtes libres et les mâchoires complètement desserrées. Préparez-vous à suivre un rythme carré en quatre temps égaux.',
+        execution: 'Inspirez doucement par le nez sur quatre secondes. Maintenez poumons pleins dans le calme, gorge ouverte sans pression, pendant quatre secondes. Expirez régulièrement et complètement pendant quatre secondes. Restez sereinement poumons vides pendant quatre secondes avant de reprendre le cycle. Ce protocole utilisé par les unités d’élite stabilise instantanément le rythme cardiaque et clarifie la prise de décision.',
+        midCue: 'Restez parfaitement détendu durant les pauses de quatre secondes. Aucun effort de la gorge : c’est un simple moment de silence calme entre deux souffles.',
+        safety: 'Si la rétention de quatre secondes crée un inconfort, réduisez les pauses à deux secondes ou passez en 4-0-6-0.'
+      },
+      {
+        id: 'm2_sophro_tension',
+        name: 'Sophrologie : Contraction-Relâchement progressif',
+        phase: 'Sophrologie — Décharge musculaire',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 210,
+        breathPattern: { inhale: 4, holdIn: 2, exhale: 6, holdOut: 0, label: 'Contraction douce puis relâchement profond' },
+        setup: 'Restez assis dos soutenu ou allongé confortablement, bras le long du corps ou sur les cuisses.',
+        execution: 'Sur une inspiration douce, serrez modérément les poings et contractez légèrement les bras et les épaules pendant trois secondes sans jamais forcer. Puis expirez longuement par la bouche en relâchant brusquement et totalement les mains, les bras et les épaules. Savourez pendant quinze secondes le contraste entre tension et détente. Répétez ensuite avec le ventre et le dos, puis avec les cuisses et les mollets, toujours dans une contraction douce à trente pour cent maximum.',
+        midCue: 'Observez la différence immédiate entre un muscle inutilement tendu et un muscle disponible. Cette écoute fine protège vos articulations pendant l’effort.',
+        safety: 'Restez toujours dans une contraction légère et indolore ; ne bloquez pas le souffle trop longtemps.'
+      },
+      {
+        id: 'm2_autohypnose_vision',
+        name: 'Autohypnose : Répétition mentale d’un geste parfait',
+        phase: 'Autohypnose — Imagerie kinesthésique',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 215,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: 'Respiration fluide 5-5' },
+        setup: 'Laissez votre respiration revenir à un rythme doux et naturel. Placez votre attention à l’intérieur de votre corps.',
+        execution: 'Choisissez mentalement un mouvement de votre entraînement — un gainage stable, une poussée maîtrisée ou un étirement fluide. Ne cherchez pas à le voir comme une image extérieure : ressentez-le de l’intérieur. Sentez la solidité de vos pieds, l’engagement précis de votre sangle abdominale, la trajectoire lente et contrôlée de vos bras, le souffle qui accompagne l’effort. Les neurosciences montrent que cette répétition kinesthésique active les mêmes circuits moteurs que l’action réelle et renforce la coordination.',
+        midCue: 'Sentez votre calme intérieur rester intact même lorsque l’effort devient exigeant. Votre mental pilote votre corps avec justesse et bienveillance.',
+        safety: 'Maintenez la mâchoire et le front parfaitement détendus pendant toute la visualisation.'
+      },
+      {
+        id: 'm2_integration',
+        name: 'Retour tonique & intention de séance',
+        phase: 'Intégration — Mise en route',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 10,
+        duration: 90,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0, label: 'Respiration active' },
+        setup: 'Redressez doucement le buste et reprenez contact avec l’espace sonore autour de vous.',
+        execution: 'Prenez trois inspirations amples par le nez et trois expirations dynamiques par la bouche. Remuez les doigts, ouvrez et fermez les mains trois fois, déroulez lentement les épaules. Formulez intérieurement une intention simple pour la suite : rigueur, souffle et plaisir du mouvement.',
+        midCue: 'Votre système nerveux est calibré : calme, alerte et prêt.',
+        safety: 'Prenez quelques secondes avant de vous lever si vous étiez allongé.'
+      }
+    ]
+  },
+  {
+    id: 'mental_calme_parasympathique',
+    name: 'Sérénité Nerveuse & Autohypnose Profonde',
+    subtitle: 'Respiration 4-6 apaisante, lieu ressource sensoriel et récupération mentale',
+    sourceRef: 'Protocoles Parasympathiques, Sophrologie & Autohypnose Ericksonienne',
+    totalDuration: 900,
+    steps: [
+      {
+        id: 'm3_decompression',
+        name: 'Décompression auditive et posturale',
+        phase: 'Sophrologie — Retour au calme',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Chaise confortable ou tapis',
+        prepDuration: 20,
+        duration: 120,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, label: '4 s inspiration • 6 s expiration' },
+        setup: 'Installez-vous en appui complet : dos calé contre le dossier d’une chaise ou allongé sur le dos avec un coussin sous les genoux si cela soulage le bas du dos. Laissez les mains ouvertes et souples.',
+        execution: 'Écoutez d’abord les sons les plus lointains autour de vous sans les juger, puis les sons plus proches, et enfin le son régulier de votre propre souffle. À chaque expiration de six secondes, allonger légèrement le souffle active votre nerf vague et envoie un signal clair de sécurité et de détente à tout l’organisme.',
+        midCue: 'Laissez les épaules fondre vers le bas. Rien ne presse : ces quinze minutes vous appartiennent entièrement.',
+        safety: 'Gardez une respiration silencieuse et confortable, sans jamais forcer la fin d’expiration.'
+      },
+      {
+        id: 'm3_coherence_46',
+        name: 'Cohérence respiratoire parasympathique 4-6',
+        phase: 'Cohérence cardiaque — Frein vagal',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 300,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, label: '4 s inspiration • 6 s expiration (6 cycles/min)' },
+        setup: 'Conservez la colonne longue, le ventre libre et la gorge détendue.',
+        execution: 'Inspirez doucement par le nez sur quatre secondes en gonflant tranquillement le bas du ventre. Puis laissez l’air s’échapper très lentement pendant six secondes, comme si vous souffliez à travers une fine paille invisible. Ce ratio quatre-six maintient six cycles par minute tout en privilégiant l’activation parasympathique, idéale pour évacuer le stress accumulé et optimiser la récupération.',
+        midCue: 'Continuez ce rythme régulier : quatre secondes pour accueillir l’air, six secondes pour relâcher plus profondément. Votre pouls s’apaise et s’harmonise.',
+        safety: 'Restez toujours dans l’aisance respiratoire ; ne cherchez jamais à vider les poumons de force.'
+      },
+      {
+        id: 'm3_autohypnose_lieu',
+        name: 'Autohypnose : Lieu ressource multisensoriel',
+        phase: 'Autohypnose — Induction sensorielle',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 240,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, label: 'Souffle libre et apaisé' },
+        setup: 'Laissez votre corps reposer pleinement sur ses appuis sans rien retenir.',
+        execution: 'Imaginez un endroit calme où vous vous sentez en sécurité totale et profondément régénéré — une forêt après la pluie, un bord de mer paisible ou une pièce chaleureuse. Construisez ce lieu par tous vos sens non visuels : ressentez la température agréable de l’air sur votre peau, la texture stable sous vos pieds ou votre dos, les sons apaisants de l’environnement, les parfums naturels. Laissez chaque expiration ancrer cette sensation de paix profonde dans chacune de vos cellules.',
+        midCue: 'Sentez combien votre corps sait naturellement se régénérer lorsqu’on lui offre cet espace de calme. Emportez cette sérénité avec vous.',
+        safety: 'Si des pensées traversent votre esprit, laissez-les simplement passer comme un nuage et revenez à la sensation de votre souffle.'
+      },
+      {
+        id: 'm3_futurisation',
+        name: 'Sophrologie : Futurisation positive & vitalité',
+        phase: 'Sophrologie — Projection sereine',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 165,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: '5 s inspiration • 5 s expiration' },
+        setup: 'Ramenez progressivement une douce tonicité dans la colonne vertébrale tout en gardant la détente acquise.',
+        execution: 'Sur chaque inspiration de cinq secondes, imaginez inspirer de l’énergie propre, de la stabilité et de la vitalité. Sur chaque expiration de cinq secondes, diffusez cette énergie calme dans vos bras, votre tronc et vos jambes. Projetez-vous dans la suite de votre journée ou de votre séance : vous avancez avec aisance, constance et sérénité.',
+        midCue: 'Vous associez maintenant le calme profond et la présence active : c’est la signature des athlètes les plus solides.',
+        safety: 'Restez attentif à garder la nuque libre et les épaules basses.'
+      },
+      {
+        id: 'm3_cloture',
+        name: 'Réactivation douce et ancrage final',
+        phase: 'Intégration',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 10,
+        duration: 75,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0, label: 'Respiration claire et équilibrée' },
+        setup: 'Frottez doucement les paumes de vos mains l’une contre l’autre pour ressentir une chaleur agréable.',
+        execution: 'Posez brièvement vos mains tièdes sur vos avant-bras ou vos épaules, puis relâchez. Bougez lentement les chevilles, les poignets, inclinez doucement la tête d’un côté puis de l’autre. Vous terminez cette préparation mentale régénéré, aligné et concentré.',
+        midCue: 'Prenez une dernière grande inspiration ample et expirez avec satisfaction.',
+        safety: 'Prenez votre temps avant tout changement de posture.'
+      }
+    ]
+  },
+  {
+    id: 'mental_concentration_maitrise',
+    name: 'Concentration Chirurgicale & Souffle de Maîtrise',
+    subtitle: 'Centrage proprioceptif, cohérence cardiaque et ancrage de discipline sportive',
+    sourceRef: 'Préparation Mentale Athlétique, Cohérence Cardiaque & Sophrologie',
+    totalDuration: 900,
+    steps: [
+      {
+        id: 'm4_proprio',
+        name: 'Éveil proprioceptif des appuis',
+        phase: 'Centrage — Conscience du corps',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Chaise stable ou tapis',
+        prepDuration: 20,
+        duration: 120,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 5, holdOut: 0, label: '4 s inspiration • 5 s expiration' },
+        setup: 'Installez-vous assis bien centré sur la chaise, les deux ischions posés de manière parfaitement symétrique, pieds à plat au sol, ou allongé sur le dos, corps aligné dans l’axe.',
+        execution: 'Portez toute votre attention sur la symétrie gauche-droite de votre corps. Sentez le contact exact de votre pied gauche, puis de votre pied droit. Sentez votre épaule gauche, puis votre épaule droite à la même hauteur. Utilisez votre respiration pour équilibrer l’ensemble de votre posture sans raideur.',
+        midCue: 'Cette écoute fine de la symétrie et des appuis est la base de la sécurité posturale dans tous vos exercices.',
+        safety: 'Si une zone présente une raideur, ne forcez pas ; respirez calmement vers cette zone.'
+      },
+      {
+        id: 'm4_coherence_cadence',
+        name: 'Cohérence cardiaque de précision 5-5',
+        phase: 'Cohérence cardiaque',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 280,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: '5 s inspiration • 5 s expiration' },
+        setup: 'Gardez le dos allongé et la poitrine ouverte, mains relâchées sur les cuisses.',
+        execution: 'Calibrez votre souffle sur un métronome intérieur exact : cinq secondes d’inspiration fluide par le nez, cinq secondes d’expiration régulière par la bouche. Imaginez que l’air circule directement à travers le centre de votre poitrine, apportant calme, constance et clarté à votre système nerveux.',
+        midCue: 'Maintenez ce tempo régulier. Chaque cycle renforce votre endurance mentale et votre capacité à rester serein dans l’effort.',
+        safety: 'Restez détendu au niveau des trapèzes et du visage.'
+      },
+      {
+        id: 'm4_sophro_axe',
+        name: 'Sophrologie : Axe vertébral & respiration thoracique',
+        phase: 'Sophrologie — Préparation posturale',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 210,
+        breathPattern: { inhale: 4, holdIn: 1, exhale: 5, holdOut: 0, label: 'Ouverture costale latérale' },
+        setup: 'Posez délicatement vos mains sur les côtés de votre cage thoracique, sous la poitrine, pour percevoir le mouvement des côtes au toucher.',
+        execution: 'À l’inspiration, sentez vos côtes s’écarter doucement latéralement sous vos mains comme un accordéon qui s’ouvre, sans hausser les épaules. À l’expiration, sentez les côtes se refermer délicatement pendant que le bas-ventre se rentre légèrement et se stabilise. C’est exactement cette respiration qui protège votre dos en Pilates et en musculation.',
+        midCue: 'Sentez votre colonne vertébrale s’allonger d’un millimètre à chaque expiration, solide et souple à la fois.',
+        safety: 'Relâchez les bras sur les cuisses si les épaules fatiguent.'
+      },
+      {
+        id: 'm4_autohypnose_discipline',
+        name: 'Autohypnose : Discipline sereine et endurance',
+        phase: 'Autohypnose — Conditionnement positif',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 15,
+        duration: 215,
+        breathPattern: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0, label: 'Respiration posée 5-5' },
+        setup: 'Reposez les mains sur les cuisses ou au sol et fermez doucement les paupières si cela vous est confortable.',
+        execution: 'Laissez résonner intérieurement les trois piliers de votre pratique : précision, régularité et sécurité. Imaginez-vous traverser chaque série d’exercices sans précipitation, guidé par votre respiration et par votre écoute corporelle. Lorsque la fatigue arrive, votre souffle reste long, votre posture reste propre et votre mental reste maître du rythme.',
+        midCue: 'Vous bâtissez votre force séance après séance avec l’exigence calme d’un athlète professionnel.',
+        safety: 'Gardez une posture confortable sans tension lombaire.'
+      },
+      {
+        id: 'm4_retour',
+        name: 'Activation finale & transition',
+        phase: 'Intégration',
+        focus: 'mental',
+        posture: 'Assis sur chaise ou allongé',
+        equipment: 'Aucun matériel',
+        prepDuration: 10,
+        duration: 75,
+        breathPattern: { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0, label: 'Souffle tonique' },
+        setup: 'Grandissez votre dos et ancrez fermement vos pieds.',
+        execution: 'Prenez trois grandes respirations dynamiques. Étirez les doigts, roulez les épaules vers l’arrière, contractez puis relâchez doucement les abdominaux. Vous êtes parfaitement centré et prêt pour la suite.',
+        midCue: 'Conservez cette précision respiratoire dans chaque geste à venir.',
+        safety: 'Relevez-vous progressivement si vous êtes allongé.'
+      }
+    ]
+  }
+];
