@@ -1,15 +1,15 @@
-const CACHE_NAME = 'coach-sportif-ia-v7';
+const CACHE_NAME = 'coach-sportif-ia-v8';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css',
+  './css/styles.css?v=8',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './js/app.js',
+  './js/app.js?v=8',
   './js/storage.js',
   './js/voice.js',
   './js/voice-commands.js',
@@ -60,10 +60,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for app shell so online users immediately receive updates,
+  // Network-first with HTTP cache revalidation so online users always get fresh CSS/JS/HTML,
   // with full offline fallback to the precached shell
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
