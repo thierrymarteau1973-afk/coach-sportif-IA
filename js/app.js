@@ -53,6 +53,7 @@ const els = {
   // Accueil
   btnInstall: $('btn-install-pwa'),
   btnOpenSettings: $('btn-open-settings'),
+  btnHomeShare: $('btn-home-share'),
   dailyMinutesLabel: $('daily-minutes-label'),
   dailyAlternanceLabel: $('daily-alternance-label'),
   dailyProgressBar: $('daily-progress-bar'),
@@ -61,12 +62,9 @@ const els = {
   // Profil Valide / Invalide
   btnModeInvalide: $('btn-mode-invalide'),
   btnModeValide: $('btn-mode-valide'),
-  profileActiveBadge: $('profile-active-badge'),
   profileExplanation: $('profile-explanation'),
 
-  // Curseur Niveau
-  levelSlider: $('level-slider'),
-  levelActiveBadge: $('level-active-badge'),
+  // Boutons Niveau (Débutant / Moyen / Confirmé)
   levelExplanation: $('level-explanation'),
   levelStepBtns: [$('btn-level-0'), $('btn-level-1'), $('btn-level-2')],
 
@@ -109,6 +107,20 @@ const els = {
 
   // Actif
   activePanel: $('session-active-panel'),
+  timerDisplayBox: $('timer-display-box'),
+  timerCompactCorner: $('timer-compact-corner'),
+  timerCompactPhase: $('timer-compact-phase'),
+  timerCompactClock: $('timer-compact-clock'),
+  breathCoachStage: $('breath-coach-stage'),
+  breathOrb: $('breath-orb'),
+  breathOrbLabel: $('breath-orb-label'),
+  breathOrbCount: $('breath-orb-count'),
+  breathMilestoneBanner: $('breath-milestone-banner'),
+  msStartIn: $('ms-start-in'),
+  msEndIn: $('ms-end-in'),
+  msStartOut: $('ms-start-out'),
+  msEndOut: $('ms-end-out'),
+  timerRingWrap: $('timer-ring-wrap'),
   timerRingProgress: $('timer-ring-progress'),
   timerPhaseLabel: $('timer-phase-label'),
   timerDigits: $('timer-digits'),
@@ -143,13 +155,25 @@ const els = {
   btnNextStep: $('btn-next-step'),
   btnEndSession: $('btn-end-session'),
 
-  // Réglages & Historique
+  // Réglages intuitifs (4 onglets) & Historique
   btnCloseSettings: $('btn-close-settings'),
+  btnShareApp: $('btn-share-app'),
+  settingsTabBtns: document.querySelectorAll('.settings-tab-btn'),
+  settingsPanels: {
+    voice: $('settings-panel-voice'),
+    music: $('settings-panel-music'),
+    display: $('settings-panel-display'),
+    history: $('settings-panel-history')
+  },
   themeActiveBadge: $('theme-active-badge'),
   themeBtns: document.querySelectorAll('.theme-btn'),
   voiceActiveBadge: $('voice-active-badge'),
   voiceCurrentLabel: $('voice-current-label'),
   voiceQualityTip: $('voice-quality-tip'),
+  geminiVoiceBtns: document.querySelectorAll('.gemini-voice-btn'),
+  geminiApiKeyInput: $('gemini-api-key-input'),
+  btnSaveGeminiVoice: $('btn-save-gemini-voice'),
+  btnGetGeminiKey: $('btn-get-gemini-key'),
   piperVoiceSelect: $('piper-voice-select'),
   piperStatusText: $('piper-status-text'),
   btnDownloadPiper: $('btn-download-piper'),
@@ -165,6 +189,7 @@ const els = {
   btnSourceRoyaltyFree: $('btn-source-royalty-free'),
   musicVolumeSlider: $('music-volume-slider'),
   btnTestMusic: $('btn-test-music'),
+  btnNextTrack: $('btn-next-track'),
   musicSourceSummary: $('music-source-summary'),
   inputLocalMusic: $('input-local-music'),
   btnImportMusic: $('btn-import-music'),
@@ -207,6 +232,17 @@ function showView(name) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function switchSettingsTab(tabKey) {
+  const key = els.settingsPanels[tabKey] ? tabKey : 'voice';
+  els.settingsTabBtns.forEach((btn) => {
+    const active = btn.dataset.settingsTab === key;
+    btn.setAttribute('aria-selected', String(active));
+  });
+  Object.entries(els.settingsPanels).forEach(([k, panel]) => {
+    if (panel) panel.hidden = k !== key;
+  });
+}
+
 function applyVisualTheme() {
   const themeKey = THEME_META[appState.visualTheme] ? appState.visualTheme : 'amber';
   document.documentElement.setAttribute('data-theme', themeKey);
@@ -223,12 +259,14 @@ function syncVoiceConfig() {
     voiceURI: appState.voiceURI || '',
     voiceProvider: appState.voiceProvider || 'piper',
     piperVoiceId: appState.piperVoiceId || 'fr_FR-siwis-medium',
+    geminiApiKey: appState.geminiApiKey || '',
+    geminiVoiceName: appState.geminiVoiceName || 'Aoede',
     aiVoiceKey: appState.aiVoiceKey || '',
     aiVoicePreset: appState.aiVoicePreset || 'coral'
   });
   ambientMusic.configure({
     musicEnabled: appState.musicEnabled !== false,
-    musicVolume: typeof appState.musicVolume === 'number' ? appState.musicVolume : 0.38
+    musicVolume: typeof appState.musicVolume === 'number' ? appState.musicVolume : 0.50
   });
   els.btnSessionVoiceToggle.textContent = appState.voiceEnabled ? 'Voix : ON' : 'Voix : OFF';
   els.btnSessionVoiceToggle.setAttribute('aria-pressed', String(appState.voiceEnabled));
@@ -273,10 +311,17 @@ function populateVoiceSelect(catalog) {
 function updateVoiceStatusDisplay() {
   if (!els.voiceCurrentLabel) return;
   const activeLabel = voiceEngine.getActiveVoiceLabel();
+  const isGemini = appState.voiceProvider === 'gemini' && Boolean(appState.geminiApiKey);
   const isStudio = (appState.voiceProvider === 'openai' || appState.voiceProvider === 'elevenlabs') && Boolean(appState.aiVoiceKey);
   const isPiper = (appState.voiceProvider || 'piper') === 'piper';
   els.voiceCurrentLabel.textContent = `Voix active : ${activeLabel}.`;
-  els.voiceActiveBadge.textContent = isStudio ? 'Voix IA Studio' : isPiper ? 'Voix Neurale Piper' : 'Prosodie fluide';
+  els.voiceActiveBadge.textContent = isGemini
+    ? `Gemini (${appState.geminiVoiceName || 'Aoede'})`
+    : isStudio
+      ? 'Voix IA Studio'
+      : isPiper
+        ? 'Piper Gratuit'
+        : 'Voix Appareil';
   if (els.voiceQualityTip) {
     els.voiceQualityTip.hidden = !voiceEngine.isUsingLegacyRoboticVoice();
   }
@@ -291,21 +336,17 @@ function renderHome() {
   const isInvalide = appState.profileMode === 'invalide';
   els.btnModeInvalide.setAttribute('aria-checked', String(isInvalide));
   els.btnModeValide.setAttribute('aria-checked', String(!isInvalide));
-  els.profileActiveBadge.textContent = isInvalide ? 'Mode Invalide' : 'Mode Valide';
-  els.profileExplanation.textContent = isInvalide
-    ? 'Mode Invalide : couché, assis sur chaise ou debout en appui sécurisé.'
-    : 'Mode Valide : toutes positions libres sans restriction.';
+  if (els.profileExplanation) {
+    els.profileExplanation.textContent = isInvalide
+      ? 'Mode Invalide : couché, assis sur chaise ou debout en appui sécurisé.'
+      : 'Mode Valide : toutes positions libres sans restriction.';
+  }
 
-  // 2. Curseur Niveau Sportif + remplissage visuel progressif
+  // 2. Boutons Niveau Sportif (Débutant / Moyen / Confirmé)
   const lvl = LEVEL_META[appState.level] || LEVEL_META[0];
-  els.levelSlider.value = String(lvl.index);
-  els.levelSlider.setAttribute('aria-valuenow', String(lvl.index));
-  els.levelSlider.setAttribute('aria-valuetext', lvl.label);
-  const fillPct = lvl.index * 50;
-  els.levelSlider.style.background = `linear-gradient(90deg, var(--accent-amber) 0%, var(--accent-amber) ${fillPct}%, var(--bg-elevated) ${fillPct}%, var(--bg-elevated) 100%)`;
-
-  els.levelActiveBadge.textContent = lvl.label;
-  els.levelExplanation.textContent = `${lvl.effortRatio} — ${lvl.shortDesc}`;
+  if (els.levelExplanation) {
+    els.levelExplanation.textContent = `${lvl.label} — ${lvl.effortRatio} — ${lvl.shortDesc}`;
+  }
 
   els.levelStepBtns.forEach((btn, idx) => {
     btn.setAttribute('aria-pressed', String(idx === lvl.index));
@@ -392,6 +433,17 @@ function renderSettings() {
   }
   if (els.playlistUrlInput) {
     els.playlistUrlInput.value = appState.playlistUrl || '';
+  }
+
+  // 6 Voix Gemini (3 féminines + 3 masculines) + clé API personnelle
+  const activeGeminiVoice = appState.geminiVoiceName || 'Aoede';
+  els.geminiVoiceBtns.forEach((btn) => {
+    const active = btn.dataset.geminiVoice === activeGeminiVoice;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.classList.toggle('level-step-btn--active', active);
+  });
+  if (els.geminiApiKeyInput) {
+    els.geminiApiKeyInput.value = appState.geminiApiKey || '';
   }
 
   // Liste des voix FR & fournisseur Piper / Studio IA
@@ -632,7 +684,7 @@ function handleTimerUpdate(snap) {
   els.activePanel.hidden = false;
   els.completePanel.hidden = true;
 
-  const { step, state, paused, stepIndex, totalSteps, remainingSec, phaseDurationSec, waitingForBriefingEnd } = snap;
+  const { step, state, paused, stepIndex, totalSteps, remainingSec, phaseDurationSec, waitingForBriefingEnd, breathState } = snap;
   const pct = Math.round(((stepIndex + (state === 'work' ? 0.5 : state === 'rest' ? 0.9 : 0.1)) / Math.max(1, totalSteps)) * 100);
   els.sessionProgressFill.style.width = `${Math.min(100, pct)}%`;
   els.sessionStepCounter.textContent = `Étape ${stepIndex + 1} / ${totalSteps}`;
@@ -646,13 +698,43 @@ function handleTimerUpdate(snap) {
         : 'EN EFFORT',
     rest: 'RÉCUPÉRATION'
   };
-  els.timerPhaseLabel.textContent = paused ? 'EN PAUSE' : (phaseTitles[state] || 'EN COURS');
-  els.timerDigits.textContent = formatMMSS(remainingSec);
+  const activePhaseTitle = paused ? 'EN PAUSE' : (phaseTitles[state] || 'EN COURS');
+  const clockFormatted = formatMMSS(remainingSec);
+
+  els.timerPhaseLabel.textContent = activePhaseTitle;
+  els.timerDigits.textContent = clockFormatted;
   els.timerSubInfo.textContent = step.totalSets > 1
     ? `Série ${step.setIndex} / ${step.totalSets} • ${step.focusLabel}`
     : `${step.phaseLabel} • ${step.focusLabel}`;
 
   updateTimerRing(remainingSec, phaseDurationSec, state, paused);
+
+  if (breathState && !paused) {
+    els.timerDisplayBox?.classList.add('timer-display--breathing');
+    if (els.timerRingWrap) els.timerRingWrap.hidden = true;
+    if (els.timerCompactCorner) els.timerCompactCorner.hidden = false;
+    if (els.timerCompactPhase) els.timerCompactPhase.textContent = activePhaseTitle;
+    if (els.timerCompactClock) els.timerCompactClock.textContent = clockFormatted;
+    if (els.breathCoachStage) els.breathCoachStage.hidden = false;
+    if (els.breathOrb) {
+      els.breathOrb.className = `breath-orb breath-orb--${breathState.phase}`;
+      els.breathOrb.style.transform = `scale(${breathState.scale.toFixed(3)})`;
+    }
+    if (els.breathOrbLabel) els.breathOrbLabel.textContent = breathState.phaseLabel;
+    if (els.breathOrbCount) els.breathOrbCount.textContent = String(breathState.remainingSec);
+    if (els.breathMilestoneBanner) els.breathMilestoneBanner.textContent = breathState.milestoneLabel;
+
+    const ms = breathState.milestone;
+    els.msStartIn?.classList.toggle('breath-milestone--active', ms === 'startInhale');
+    els.msEndIn?.classList.toggle('breath-milestone--active', ms === 'endInhale');
+    els.msStartOut?.classList.toggle('breath-milestone--exhale-active', ms === 'startExhale');
+    els.msEndOut?.classList.toggle('breath-milestone--exhale-active', ms === 'endExhale');
+  } else {
+    els.timerDisplayBox?.classList.remove('timer-display--breathing');
+    if (els.timerRingWrap) els.timerRingWrap.hidden = false;
+    if (els.timerCompactCorner) els.timerCompactCorner.hidden = true;
+    if (els.breathCoachStage) els.breathCoachStage.hidden = true;
+  }
 
   if (step.breathPattern && step.breathPattern.label) {
     els.breathCueBox.hidden = false;
@@ -784,8 +866,6 @@ function bindEvents() {
     }
   };
 
-  els.levelSlider.addEventListener('input', (e) => handleLevelChange(e.target.value, false));
-  els.levelSlider.addEventListener('change', (e) => handleLevelChange(e.target.value, true));
   els.levelStepBtns.forEach((btn) => {
     btn.addEventListener('click', () => handleLevelChange(btn.dataset.level, true));
   });
@@ -989,6 +1069,106 @@ function bindEvents() {
     showView('home');
   });
 
+  const handleShareApp = async (triggerBtn, defaultLabel) => {
+    voiceEngine.unlockAudio();
+    voiceEngine.playUiConfirm();
+    const shareUrl = 'https://thierrymarteau1973-afk.github.io/coach-sportif-IA/';
+    const shareData = {
+      title: 'Coach Sportif IA',
+      text: 'Découvrez Coach Sportif IA : entraînement vocal complet (préparation mentale, Pilates, musculation, étirements), gratuit et installable sur téléphone.',
+      url: shareUrl
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        announceSR('Lien Coach Sportif IA partagé.', true);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      if (triggerBtn) {
+        triggerBtn.textContent = 'Lien copié ✓';
+        setTimeout(() => { triggerBtn.textContent = defaultLabel; }, 2500);
+      }
+      const msg = 'Lien de l’application copié ! Vous pouvez maintenant le coller sur WhatsApp ou par message.';
+      announceSR(msg, true);
+      voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+    } catch {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${shareData.text} ${shareUrl}`)}`, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  if (els.btnShareApp) {
+    els.btnShareApp.addEventListener('click', () => handleShareApp(els.btnShareApp, 'Partager l’application (WhatsApp / SMS)'));
+  }
+  if (els.btnHomeShare) {
+    els.btnHomeShare.addEventListener('click', () => handleShareApp(els.btnHomeShare, 'Partager l’application (WhatsApp / SMS)'));
+  }
+
+  els.settingsTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      voiceEngine.playUiConfirm();
+      switchSettingsTab(btn.dataset.settingsTab);
+    });
+  });
+
+  els.geminiVoiceBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      voiceEngine.playUiConfirm();
+      const voiceName = btn.dataset.geminiVoice || 'Aoede';
+      appState = updatePreference('geminiVoiceName', voiceName);
+      if (appState.geminiApiKey) {
+        appState = updatePreference('voiceProvider', 'gemini');
+      }
+      syncVoiceConfig();
+      renderSettings();
+      if (appState.geminiApiKey) {
+        voiceEngine.speak(
+          `Bonjour ! Je suis ${voiceName}, votre nouvelle voix Gemini. Nous allons réussir une superbe séance ensemble.`,
+          { tone: 'energetic', interrupt: true }
+        );
+      } else {
+        const msg = `Voix Gemini ${voiceName} sélectionnée. Collez votre clé API gratuite Google AI Studio juste en dessous puis appuyez sur Activer ma voix Gemini.`;
+        announceSR(msg, true);
+        voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+      }
+    });
+  });
+
+  if (els.btnSaveGeminiVoice && els.geminiApiKeyInput) {
+    els.btnSaveGeminiVoice.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      const key = (els.geminiApiKeyInput.value || '').trim();
+      appState = updatePreference('geminiApiKey', key);
+      appState = updatePreference('voiceProvider', key ? 'gemini' : 'piper');
+      syncVoiceConfig();
+      renderSettings();
+      if (key) {
+        const vName = appState.geminiVoiceName || 'Aoede';
+        announceSR(`Voix Gemini ${vName} activée.`, true);
+        voiceEngine.speak(
+          `Parfait ! Votre voix Gemini ${vName} est maintenant activée pour vous guider avec fluidité.`,
+          { tone: 'energetic', interrupt: true }
+        );
+      } else {
+        announceSR('Clé Gemini effacée. Retour sur la voix neurale gratuite Piper.', true);
+        voiceEngine.speak('Clé Gemini effacée. Retour sur la voix neurale gratuite Piper.', { tone: 'ui', interrupt: true });
+      }
+    });
+  }
+
+  if (els.btnGetGeminiKey) {
+    els.btnGetGeminiKey.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      window.open('https://aistudio.google.com/apikey', '_blank', 'noopener,noreferrer');
+    });
+  }
+
   els.themeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       voiceEngine.unlockAudio();
@@ -1149,6 +1329,21 @@ function bindEvents() {
       voiceEngine.unlockAudio();
       ambientMusic.preview('strength', 6000);
       announceSR('Pré-écoute de la musique de fond pendant six secondes.', true);
+    });
+  }
+
+  if (els.btnNextTrack) {
+    els.btnNextTrack.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      ambientMusic.unlock();
+      const summary = ambientMusic.nextTrack();
+      if (els.musicSourceSummary && summary) {
+        els.musicSourceSummary.textContent = `${summary}. Le volume baisse automatiquement dès que le coach parle.`;
+      }
+      if (!ambientMusic.playing) {
+        ambientMusic.preview(currentSession?.moduleId || 'strength', 6000);
+      }
+      announceSR(`Piste suivante : ${summary || ambientMusic.getSourceSummary()}.`, true);
     });
   }
 
@@ -1323,6 +1518,12 @@ voiceEngine.onPiperStatusChange((st) => {
   }
   updateVoiceStatusDisplay();
 });
+ambientMusic.onTrackChange((summary) => {
+  if (els.musicSourceSummary && summary) {
+    els.musicSourceSummary.textContent = `${summary}. Le volume baisse automatiquement dès que le coach parle.`;
+  }
+});
+voiceEngine.enablePermanentWakeLock();
 renderHome();
 bindEvents();
 initPWA();

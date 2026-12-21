@@ -12,12 +12,22 @@
 
 const VITS_WEB_CDN_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm';
 
+export const GEMINI_VOICES = [
+  { id: 'Aoede', gender: 'female', label: 'Aoede — Voix féminine douce et chaleureuse (Gemini)' },
+  { id: 'Kore', gender: 'female', label: 'Kore — Voix féminine claire et dynamique (Gemini)' },
+  { id: 'Leda', gender: 'female', label: 'Leda — Voix féminine posée et bienveillante (Gemini)' },
+  { id: 'Charon', gender: 'male', label: 'Charon — Voix masculine calme et rassurante (Gemini)' },
+  { id: 'Puck', gender: 'male', label: 'Puck — Voix masculine naturelle et motivante (Gemini)' },
+  { id: 'Fenrir', gender: 'male', label: 'Fenrir — Voix masculine grave et structurée (Gemini)' }
+];
+
 export const PIPER_FRENCH_VOICES = [
-  { id: 'fr_FR-siwis-medium', gender: 'female', label: 'Siwis — Voix féminine neurale (Recommandée)', sizeHint: '~60 Mo' },
-  { id: 'fr_FR-upmc-medium', gender: 'female', label: 'UPMC — Voix féminine neurale claire', sizeHint: '~60 Mo' },
-  { id: 'fr_FR-siwis-low', gender: 'female', label: 'Siwis Légère — Voix féminine rapide', sizeHint: '~25 Mo' },
-  { id: 'fr_FR-tom-medium', gender: 'male', label: 'Tom — Voix masculine neurale posée', sizeHint: '~60 Mo' },
-  { id: 'fr_FR-gilles-low', gender: 'male', label: 'Gilles — Voix masculine neurale directe', sizeHint: '~25 Mo' }
+  { id: 'fr_FR-siwis-medium', label: 'Siwis — Voix féminine neurale (Gratuite • ~60 Mo)', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-upmc-medium', label: 'UPMC — Voix française neurale claire (Gratuite • ~60 Mo)', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-siwis-low', label: 'Siwis Légère — Féminine rapide (Gratuite • ~25 Mo)', sizeHint: '~25 Mo' },
+  { id: 'fr_FR-tom-medium', label: 'Tom — Voix masculine neurale posée (Gratuite • ~60 Mo)', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-gilles-low', label: 'Gilles — Voix masculine rapide (Gratuite • ~25 Mo)', sizeHint: '~25 Mo' },
+  { id: 'fr_FR-mls-medium', label: 'MLS — Voix masculine posée (Gratuite • ~60 Mo)', sizeHint: '~60 Mo' }
 ];
 
 const NEURAL_VOICE_PATTERNS = [
@@ -268,6 +278,9 @@ class VoiceCoachEngine {
   }
 
   isUsingLegacyRoboticVoice() {
+    if (this.voiceProvider === 'gemini' && this.geminiApiKey) {
+      return false;
+    }
     if (this.voiceProvider === 'piper' && this._piperReadyVoices.has(this.piperVoiceId)) {
       return false;
     }
@@ -279,12 +292,16 @@ class VoiceCoachEngine {
   }
 
   getActiveVoiceLabel() {
+    if (this.voiceProvider === 'gemini' && this.geminiApiKey) {
+      const meta = GEMINI_VOICES.find((v) => v.id === this.geminiVoiceName);
+      return `Voix Gemini — ${meta ? meta.label : this.geminiVoiceName}`;
+    }
     if (this.voiceProvider === 'piper') {
       const meta = PIPER_FRENCH_VOICES.find((v) => v.id === this.piperVoiceId);
       const ready = this._piperReadyVoices.has(this.piperVoiceId);
       return ready
         ? `Voix Neurale Piper — ${meta ? meta.label : this.piperVoiceId} (Hors ligne)`
-        : `Voix Neurale Piper — ${meta ? meta.label : this.piperVoiceId} (téléchargement auto au 1er lancement)`;
+        : `Voix Neurale Piper — ${meta ? meta.label : this.piperVoiceId} (prête au téléchargement)`;
     }
     if (this.voiceProvider === 'openai' && this.aiVoiceKey) {
       return `Voix IA Studio OpenAI (${this.aiVoicePreset})`;
@@ -300,7 +317,7 @@ class VoiceCoachEngine {
     return 'Synthèse française automatique';
   }
 
-  configure({ voiceEnabled, soundEnabled, speechSpeed, voiceURI, voiceProvider, piperVoiceId, aiVoiceKey, aiVoicePreset }) {
+  configure({ voiceEnabled, soundEnabled, speechSpeed, voiceURI, voiceProvider, piperVoiceId, geminiApiKey, geminiVoiceName, aiVoiceKey, aiVoicePreset }) {
     if (typeof voiceEnabled === 'boolean') this.voiceEnabled = voiceEnabled;
     if (typeof soundEnabled === 'boolean') this.soundEnabled = soundEnabled;
     if (typeof speechSpeed === 'number') this.speedMultiplier = speechSpeed;
@@ -312,6 +329,8 @@ class VoiceCoachEngine {
     if (typeof piperVoiceId === 'string' && piperVoiceId) {
       this.piperVoiceId = piperVoiceId;
     }
+    if (typeof geminiApiKey === 'string') this.geminiApiKey = geminiApiKey.trim();
+    if (typeof geminiVoiceName === 'string' && geminiVoiceName) this.geminiVoiceName = geminiVoiceName;
     if (typeof aiVoiceKey === 'string') this.aiVoiceKey = aiVoiceKey.trim();
     if (typeof aiVoicePreset === 'string') this.aiVoicePreset = aiVoicePreset;
     if (this.voiceProvider === 'piper') {
@@ -334,16 +353,40 @@ class VoiceCoachEngine {
     }
   }
 
+  /**
+   * Maintien actif de l'écran tant que l'application reste ouverte (jusqu'à fermeture).
+   * Réacquiert automatiquement le Wake Lock lors de chaque retour au premier plan ou interaction.
+   */
+  enablePermanentWakeLock() {
+    if (typeof document === 'undefined' || this._permanentWakeLockBound) return;
+    this._permanentWakeLockBound = true;
+    this.requestWakeLock();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this.requestWakeLock();
+      }
+    });
+
+    const rearmOnGesture = () => {
+      if (!this.wakeLock && document.visibilityState === 'visible') {
+        this.requestWakeLock();
+      }
+    };
+    window.addEventListener('pointerdown', rearmOnGesture, { passive: true });
+    window.addEventListener('keydown', rearmOnGesture, { passive: true });
+  }
+
   async requestWakeLock() {
     try {
-      if ('wakeLock' in navigator && !this.wakeLock) {
+      if ('wakeLock' in navigator && !this.wakeLock && document.visibilityState === 'visible') {
         this.wakeLock = await navigator.wakeLock.request('screen');
         this.wakeLock.addEventListener('release', () => {
           this.wakeLock = null;
         });
       }
     } catch {
-      // Non supporté
+      // Non supporté ou en attente d'un geste utilisateur
     }
   }
 
@@ -365,6 +408,8 @@ class VoiceCoachEngine {
 
   stopSpeech() {
     this._speechToken += 1;
+    this._speechQueue = [];
+    this._currentUtterance = null;
     this._clearTimers();
     this._setSpeaking(false);
 
@@ -431,14 +476,14 @@ class VoiceCoachEngine {
       const s = raw.trim();
       if (!s) continue;
 
-      if (s.length <= 220) {
+      if (s.length <= 150) {
         phrases.push(s);
       } else {
-        // Uniquement si une phrase dépasse 220 caractères, découpe douce au point-virgule ou virgule centrale
-        const parts = s.split(/(?<=;|,)\s+/);
+        // Découpe douce à la ponctuation interne sous 145 caractères pour éviter le bug de coupure Chrome Android (~15 s)
+        const parts = s.split(/(?<=;|,|:)\s+/);
         let buf = '';
         for (const p of parts) {
-          if (buf && (buf.length + p.length + 1) > 195) {
+          if (buf && (buf.length + p.length + 1) > 145) {
             phrases.push(buf.trim());
             buf = p;
           } else {
@@ -476,6 +521,14 @@ class VoiceCoachEngine {
     return p;
   }
 
+  _drainQueue() {
+    if (this.isSpeaking || !this._speechQueue || this._speechQueue.length === 0) return;
+    const next = this._speechQueue.shift();
+    if (next) {
+      this.speak(next.text, { tone: next.tone, interrupt: false, onEnd: next.onEnd });
+    }
+  }
+
   speak(text, { tone = 'energetic', interrupt = true, onEnd = null } = {}) {
     if (!text || !this.voiceEnabled) {
       if (onEnd) onEnd();
@@ -484,21 +537,38 @@ class VoiceCoachEngine {
 
     if (interrupt) {
       this.stopSpeech();
+    } else if (this.isSpeaking) {
+      this._speechQueue = this._speechQueue || [];
+      if (this._speechQueue.length < 4) {
+        this._speechQueue.push({ text, tone, onEnd });
+      }
+      return;
     }
 
     const token = this._speechToken;
+    const finishAndDrain = () => {
+      if (onEnd) onEnd();
+      this._drainQueue();
+    };
+
+    if (this.voiceProvider === 'gemini' && this.geminiApiKey) {
+      this._speakWithGeminiTTS(text, tone, token, finishAndDrain).catch(() => {
+        if (token === this._speechToken) {
+          this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
+        }
+      });
+      return;
+    }
 
     if (this.voiceProvider === 'piper') {
       if (this._piperReadyVoices.has(this.piperVoiceId)) {
-        this._speakWithPiperNeural(text, tone, token, onEnd).catch(() => {
+        this._speakWithPiperNeural(text, tone, token, finishAndDrain).catch(() => {
           if (token === this._speechToken) {
             this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
           }
         });
         return;
       }
-      // Si la voix neurale n'est pas encore en cache local, lance son téléchargement en arrière-plan
-      // tout en parlant immédiatement sans silence via la voix système.
       if (!this._piperAutoAttempted && !this._piperDownloading) {
         this._piperAutoAttempted = true;
         this.downloadPiperVoice(this.piperVoiceId).catch(() => {});
@@ -508,7 +578,7 @@ class VoiceCoachEngine {
     }
 
     if ((this.voiceProvider === 'openai' || this.voiceProvider === 'elevenlabs') && this.aiVoiceKey) {
-      this._speakWithStudioAI(text, tone, token, onEnd).catch(() => {
+      this._speakWithStudioAI(text, tone, token, finishAndDrain).catch(() => {
         if (token === this._speechToken) {
           this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
         }
@@ -517,6 +587,112 @@ class VoiceCoachEngine {
     }
 
     this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
+  }
+
+  _pcmBase64ToWavBlob(base64Pcm, sampleRate = 24000) {
+    const binary = atob(base64Pcm);
+    const pcmLen = binary.length;
+    const buffer = new ArrayBuffer(44 + pcmLen);
+    const view = new DataView(buffer);
+    const writeStr = (offset, s) => {
+      for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + pcmLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, pcmLen, true);
+    const out = new Uint8Array(buffer, 44);
+    for (let i = 0; i < pcmLen; i += 1) out[i] = binary.charCodeAt(i);
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  async _speakWithGeminiTTS(rawText, tone, token, onEnd) {
+    const clean = this._normalizeForNaturalFrench(rawText);
+    if (!clean) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    const voiceName = this.geminiVoiceName || 'Aoede';
+    const cacheKey = `gemini:${voiceName}:${tone}:${clean}`;
+    let objectUrl = this._aiAudioCache.get(cacheKey);
+
+    if (!objectUrl) {
+      const stylePrompt = {
+        energetic: 'Lis en français d’une voix de coach sportif professionnelle, chaleureuse, naturelle et encourageante : ',
+        calm: 'Lis en français d’une voix de sophrologue douce, apaisante, posée et naturelle : ',
+        gentle: 'Lis en français d’une voix douce, fluide et rassurante pour le retour au calme : ',
+        alert: 'Lis en français d’une voix claire, dynamique et naturelle : ',
+        ui: 'Lis naturellement en français : '
+      }[tone] || 'Lis naturellement en français : ';
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(this.geminiApiKey)}`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${stylePrompt}${clean}` }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName }
+              }
+            }
+          }
+        })
+      });
+
+      if (!response.ok) throw new Error(`Gemini TTS HTTP ${response.status}`);
+      const json = await response.json();
+      const inlineData = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inlineData?.data) throw new Error('Gemini TTS audio manquant');
+
+      const mime = String(inlineData.mimeType || '');
+      const rateMatch = mime.match(/rate=(\d+)/i);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+      const wavBlob = /wav|mpeg|ogg/i.test(mime)
+        ? new Blob([Uint8Array.from(atob(inlineData.data), (c) => c.charCodeAt(0))], { type: mime })
+        : this._pcmBase64ToWavBlob(inlineData.data, sampleRate);
+
+      objectUrl = URL.createObjectURL(wavBlob);
+      if (this._aiAudioCache.size > 64) {
+        const oldestKey = this._aiAudioCache.keys().next().value;
+        URL.revokeObjectURL(this._aiAudioCache.get(oldestKey));
+        this._aiAudioCache.delete(oldestKey);
+      }
+      this._aiAudioCache.set(cacheKey, objectUrl);
+    }
+
+    if (token !== this._speechToken) return;
+
+    this._setSpeaking(true);
+    const audio = new Audio(objectUrl);
+    audio.playbackRate = Math.min(1.18, Math.max(0.84, this.speedMultiplier));
+    if ('preservesPitch' in audio) audio.preservesPitch = true;
+    this._activeAudioEl = audio;
+
+    await new Promise((resolve, reject) => {
+      audio.onended = () => {
+        if (token === this._speechToken) {
+          this._setSpeaking(false);
+          this._activeAudioEl = null;
+          if (onEnd) onEnd();
+        }
+        resolve();
+      };
+      audio.onerror = reject;
+      audio.play().catch(reject);
+    });
   }
 
   async _synthesizePiperSentence(lib, voiceId, phrase) {
@@ -609,12 +785,14 @@ class VoiceCoachEngine {
   _speakWithNaturalSystemVoice(text, tone, token, onEnd) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       if (onEnd) onEnd();
+      this._drainQueue();
       return;
     }
 
     const phrases = this._segmentIntoBreathPhrases(text);
     if (phrases.length === 0) {
       if (onEnd) onEnd();
+      this._drainQueue();
       return;
     }
 
@@ -624,8 +802,10 @@ class VoiceCoachEngine {
       if (token !== this._speechToken) return;
       if (idx >= phrases.length) {
         this._clearTimers();
+        this._currentUtterance = null;
         this._setSpeaking(false);
         if (onEnd) onEnd();
+        this._drainQueue();
         return;
       }
 
@@ -639,26 +819,32 @@ class VoiceCoachEngine {
         utt.rate = prosody.rate;
         utt.pitch = prosody.pitch;
         utt.volume = prosody.volume;
+        // Référence forte indispensable pour empêcher le garbage collector Chrome de couper la phrase en cours
+        this._currentUtterance = utt;
 
         let finished = false;
-        // Filet de sécurité anti-blocage navigateur (si onend ne se déclenche jamais sur un mobile)
-        const estimatedMs = Math.max(4500, Math.round((phrase.length / 11) * 1000 / Math.max(0.7, prosody.rate)) + 3500);
-        const safetyId = setTimeout(() => {
-          this._pauseTimers.delete(safetyId);
-          advance();
-        }, estimatedMs);
-        this._pauseTimers.add(safetyId);
+        let safetyExtensions = 0;
+        let safetyId = null;
+
+        const clearSafety = () => {
+          if (safetyId) {
+            clearTimeout(safetyId);
+            this._pauseTimers.delete(safetyId);
+            safetyId = null;
+          }
+        };
 
         const advance = () => {
           if (finished || token !== this._speechToken) return;
           finished = true;
-          clearTimeout(safetyId);
-          this._pauseTimers.delete(safetyId);
+          clearSafety();
+          this._currentUtterance = null;
 
           if (idx + 1 >= phrases.length) {
             this._clearTimers();
             this._setSpeaking(false);
             if (onEnd) onEnd();
+            this._drainQueue();
             return;
           }
 
@@ -669,13 +855,46 @@ class VoiceCoachEngine {
           this._pauseTimers.add(tid);
         };
 
+        // Filet de sécurité anti-blocage respectant la parole active (ne coupe JAMAIS une consigne en train d'être lue)
+        const baseEstimatedMs = Math.max(
+          8000,
+          Math.round((phrase.length / 5.5) * 1000 / Math.max(0.7, prosody.rate)) + 6000
+        );
+        const scheduleSafety = (delayMs) => {
+          clearSafety();
+          safetyId = setTimeout(() => {
+            this._pauseTimers.delete(safetyId);
+            safetyId = null;
+            if (finished || token !== this._speechToken) return;
+            try {
+              if (window.speechSynthesis.speaking && safetyExtensions < 4) {
+                safetyExtensions += 1;
+                scheduleSafety(3500);
+                return;
+              }
+            } catch {
+              // Ignorer
+            }
+            advance();
+          }, delayMs);
+          this._pauseTimers.add(safetyId);
+        };
+        scheduleSafety(baseEstimatedMs);
+
         utt.onend = advance;
-        utt.onerror = advance;
+        utt.onerror = (ev) => {
+          // Sur certains mobiles Chrome, "interrupted" ou "canceled" suit un cancel volontaire : ne pas enchaîner sur un ancien token
+          if (token !== this._speechToken) return;
+          if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+          advance();
+        };
         window.speechSynthesis.speak(utt);
       } catch {
         this._clearTimers();
+        this._currentUtterance = null;
         this._setSpeaking(false);
         if (onEnd) onEnd();
+        this._drainQueue();
       }
     };
 
@@ -828,7 +1047,35 @@ class VoiceCoachEngine {
   }
 
   playBreathCue(isInhale) {
-    this._playWarmHarmonic(isInhale ? 329.63 : 261.63, 0.42, { gain: 0.065 });
+    this._playWarmHarmonic(isInhale ? 329.63 : 261.63, 0.42, { gain: 0.08 });
+  }
+
+  /**
+   * Repères sonores & haptiques doux et distincts pour chaque temps respiratoire :
+   * - 'startInhale' : douce montée harmonique (2 notes ascendantes) + vibration courte
+   * - 'endInhale'   : petite note cristalline douce au sommet
+   * - 'startExhale' : douce descente harmonique (2 notes descendantes) + double vibration douce
+   * - 'endExhale'   : note grave apaisante de fin de cycle
+   */
+  playBreathMilestone(milestone) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        if (milestone === 'startInhale') navigator.vibrate(35);
+        else if (milestone === 'startExhale') navigator.vibrate([25, 45, 25]);
+      } catch { /* ignore */ }
+    }
+    if (!this.soundEnabled) return;
+    if (milestone === 'startInhale') {
+      this._playWarmHarmonic(293.66, 0.34, { gain: 0.11, delaySec: 0 });
+      this._playWarmHarmonic(392.00, 0.44, { gain: 0.12, delaySec: 0.14, addFifth: true });
+    } else if (milestone === 'endInhale') {
+      this._playWarmHarmonic(440.00, 0.28, { gain: 0.085, delaySec: 0 });
+    } else if (milestone === 'startExhale') {
+      this._playWarmHarmonic(392.00, 0.34, { gain: 0.11, delaySec: 0 });
+      this._playWarmHarmonic(261.63, 0.48, { gain: 0.12, delaySec: 0.14 });
+    } else if (milestone === 'endExhale') {
+      this._playWarmHarmonic(220.00, 0.32, { gain: 0.085, delaySec: 0 });
+    }
   }
 
   playSessionComplete() {

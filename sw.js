@@ -1,15 +1,15 @@
-const CACHE_NAME = 'coach-sportif-ia-v13';
+const CACHE_NAME = 'coach-sportif-ia-v17';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=9',
+  './css/styles.css?v=17',
   './icons/icon.svg?v=9',
   './icons/icon-192.png?v=9',
   './icons/icon-512.png?v=9',
   './icons/icon-maskable-512.png?v=9',
-  './js/app.js?v=13',
+  './js/app.js?v=17',
   './js/storage.js',
   './js/voice.js',
   './js/voice-commands.js',

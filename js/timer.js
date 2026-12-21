@@ -166,7 +166,6 @@ export class WorkoutTimerEngine {
     this._stopLoop();
     voiceEngine.stopSpeech();
     ambientMusic.stop();
-    voiceEngine.releaseWakeLock();
     this.state = 'completed';
     this._emit();
     this.cb.onComplete?.(this.elapsedTotalSec, true);
@@ -176,7 +175,6 @@ export class WorkoutTimerEngine {
     this._stopLoop();
     voiceEngine.stopSpeech();
     ambientMusic.stop(true);
-    voiceEngine.releaseWakeLock();
   }
 
   _startLoop() {
@@ -280,7 +278,6 @@ export class WorkoutTimerEngine {
     this.remainingSec = 0;
     ambientMusic.stop();
     voiceEngine.playSessionComplete();
-    voiceEngine.releaseWakeLock();
 
     const bravo = this.session.moduleId === 'mental'
       ? 'Votre séance de préparation mentale est terminée. Bravo, vous êtes calme, aligné et concentré.'
@@ -294,8 +291,8 @@ export class WorkoutTimerEngine {
   }
 
   _speakRecurringWorkGuidance(step, elapsedInWork) {
-    // Ne jamais déclencher une relance dans les 10 dernières secondes (réservé à l'alerte -5 s)
-    if (this.remainingSec <= 10 || voiceEngine.isSpeaking) return;
+    // Ne jamais déclencher une relance dans les 16 dernières secondes (garantit zéro coupure avant l'alerte -5 s)
+    if (this.remainingSec <= 16 || voiceEngine.isSpeaking) return;
 
     const total = this.phaseDurationSec;
 
@@ -409,16 +406,24 @@ export class WorkoutTimerEngine {
 
       this._speakRecurringWorkGuidance(step, elapsedInWork);
 
-      // Repères sonores doux de respiration pour Cohérence cardiaque
-      if (this.session.moduleId === 'mental' && step.breathPattern && this.remainingSec > 7) {
+      // Repères sonores & haptiques distincts pour début/fin inspiration & début/fin expiration
+      if (this.session.moduleId === 'mental' && step.breathPattern && this.remainingSec > 6) {
         const bp = step.breathPattern;
-        const cycle = (bp.inhale || 4) + (bp.holdIn || 0) + (bp.exhale || 4) + (bp.holdOut || 0);
+        const inhale = bp.inhale || 4;
+        const holdIn = bp.holdIn || 0;
+        const exhale = bp.exhale || 4;
+        const holdOut = bp.holdOut || 0;
+        const cycle = inhale + holdIn + exhale + holdOut;
         if (cycle >= 6) {
           const pos = elapsedInWork % cycle;
-          if (pos === 0 && elapsedInWork > 2) {
-            voiceEngine.playBreathCue(true);
-          } else if (pos === (bp.inhale || 4) + (bp.holdIn || 0)) {
-            voiceEngine.playBreathCue(false);
+          if (pos === 0) {
+            voiceEngine.playBreathMilestone('startInhale');
+          } else if (pos === inhale - 1 && inhale >= 2) {
+            voiceEngine.playBreathMilestone('endInhale');
+          } else if (pos === inhale + holdIn) {
+            voiceEngine.playBreathMilestone('startExhale');
+          } else if (pos === inhale + holdIn + exhale - 1 && exhale >= 2) {
+            voiceEngine.playBreathMilestone('endExhale');
           }
         }
       }
@@ -480,6 +485,79 @@ export class WorkoutTimerEngine {
     this._emit();
   }
 
+  _computeBreathState() {
+    const step = this.currentStep;
+    if (this.state !== 'work' || !step || !step.breathPattern || !step.breathPattern.inhale || !step.breathPattern.exhale) {
+      return null;
+    }
+    const bp = step.breathPattern;
+    const inhale = bp.inhale || 4;
+    const holdIn = bp.holdIn || 0;
+    const exhale = bp.exhale || 4;
+    const holdOut = bp.holdOut || 0;
+    const cycle = inhale + holdIn + exhale + holdOut;
+    if (cycle <= 0) return null;
+
+    const workElapsed = Math.max(0, this.phaseDurationSec - this.remainingSec);
+    const pos = workElapsed % cycle;
+
+    if (pos < inhale) {
+      const rem = inhale - pos;
+      const milestone = pos === 0 ? 'startInhale' : (rem === 1 ? 'endInhale' : 'inhale');
+      return {
+        phase: 'inhale',
+        phaseLabel: 'INSPIREZ',
+        milestone,
+        milestoneLabel: pos === 0 ? 'Début d’inspiration' : (rem === 1 ? 'Fin d’inspiration' : 'Inspiration…'),
+        remainingSec: rem,
+        durationSec: inhale,
+        progress: (pos + 1) / inhale,
+        scale: 0.56 + 0.44 * ((pos + 1) / inhale)
+      };
+    }
+    if (pos < inhale + holdIn) {
+      const p = pos - inhale;
+      const rem = holdIn - p;
+      return {
+        phase: 'holdIn',
+        phaseLabel: 'RETENEZ',
+        milestone: 'endInhale',
+        milestoneLabel: 'Poumons pleins',
+        remainingSec: rem,
+        durationSec: holdIn,
+        progress: (p + 1) / holdIn,
+        scale: 1.0
+      };
+    }
+    if (pos < inhale + holdIn + exhale) {
+      const p = pos - inhale - holdIn;
+      const rem = exhale - p;
+      const milestone = p === 0 ? 'startExhale' : (rem === 1 ? 'endExhale' : 'exhale');
+      return {
+        phase: 'exhale',
+        phaseLabel: 'EXPIREZ',
+        milestone,
+        milestoneLabel: p === 0 ? 'Début d’expiration' : (rem === 1 ? 'Fin d’expiration' : 'Expiration…'),
+        remainingSec: rem,
+        durationSec: exhale,
+        progress: (p + 1) / exhale,
+        scale: 1.0 - 0.44 * ((p + 1) / exhale)
+      };
+    }
+    const p = pos - inhale - holdIn - exhale;
+    const rem = Math.max(1, holdOut - p);
+    return {
+      phase: 'holdOut',
+      phaseLabel: 'PAUSE',
+      milestone: 'endExhale',
+      milestoneLabel: 'Poumons vides',
+      remainingSec: rem,
+      durationSec: Math.max(1, holdOut),
+      progress: (p + 1) / Math.max(1, holdOut),
+      scale: 0.56
+    };
+  }
+
   _emit() {
     this.cb.onUpdate?.({
       state: this.state,
@@ -490,7 +568,8 @@ export class WorkoutTimerEngine {
       remainingSec: Math.max(0, this.remainingSec),
       phaseDurationSec: this.phaseDurationSec,
       elapsedTotalSec: this.elapsedTotalSec,
-      waitingForBriefingEnd: this.flags.waitingForBriefingEnd
+      waitingForBriefingEnd: this.flags.waitingForBriefingEnd,
+      breathState: this._computeBreathState()
     });
   }
 }

@@ -67,6 +67,8 @@ const DEFAULT_STATE = {
   voiceURI: '',
   voiceProvider: 'piper',
   piperVoiceId: 'fr_FR-siwis-medium',
+  geminiApiKey: '',
+  geminiVoiceName: 'Aoede',
   aiVoiceKey: '',
   aiVoicePreset: 'coral',
   effortBiasSec: 0, // -5 (allégé anti-blessure), 0 (normal), +5 (progressif)

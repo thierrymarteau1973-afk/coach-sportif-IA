@@ -10,6 +10,23 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Coach Sportif IA">
 
+  <!-- Aperçu enrichi WhatsApp / SMS / réseaux (icône cerclée de blanc + titre) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Coach Sportif IA">
+  <meta property="og:title" content="Coach Sportif IA — Entraînement Vocal Confort Photophobe">
+  <meta property="og:description" content="Application gratuite installable sur smartphone : Préparation mentale, Pilates, Musculation (haltères &amp; banc) et Étirements avec guidage vocal complet.">
+  <meta property="og:url" content="https://thierrymarteau1973-afk.github.io/coach-sportif-IA/">
+  <meta property="og:image" content="https://thierrymarteau1973-afk.github.io/coach-sportif-IA/icons/icon-512.png?v=9">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Icône Coach Sportif IA : œil blanc au-dessus d'un haltère cerclé de blanc sur fond noir">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Coach Sportif IA — Entraînement Vocal">
+  <meta name="twitter:description" content="Séances guidées par la voix (mental, Pilates, haltères, étirements), installable sur smartphone.">
+  <meta name="twitter:image" content="https://thierrymarteau1973-afk.github.io/coach-sportif-IA/icons/icon-512.png?v=9">
+
   <title>Coach Sportif IA — Entraînement Vocal Confort Photophobe</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/styles.css?v=9">
+  <link rel="stylesheet" href="./css/styles.css?v=17">
 </head>
 <body>
   <div id="sr-live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -31,73 +48,51 @@
     <!-- ==================== ÉCRAN D'ACCUEIL ==================== -->
     <main id="view-home" class="view view--active" aria-label="Écran d'accueil Coach Sportif IA">
       <header class="top-header">
-        <div class="brand">
-          <img src="./icons/icon.svg?v=9" alt="" class="brand__icon" width="48" height="48" aria-hidden="true">
-          <div class="brand__text">
-            <h1 class="brand__title">Coach Sportif IA</h1>
-            <p class="brand__subtitle">Confort photophobe • Guidage vocal complet</p>
+        <div class="top-header__bar">
+          <div class="top-header__left">
+            <button id="btn-install-pwa" class="btn-utility btn-utility--accent" type="button" hidden aria-label="Installer l'application sur l'écran d'accueil">
+              Installer
+            </button>
+          </div>
+          <div class="brand__icon-wrap">
+            <img src="./icons/icon.svg?v=9" alt="" class="brand__icon" width="66" height="66" aria-hidden="true">
+          </div>
+          <div class="top-header__actions">
+            <button id="btn-open-settings" class="btn-utility" type="button" aria-label="Ouvrir les réglages de voix, de thème et l'historique">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              </svg>
+              <span>Réglages</span>
+            </button>
           </div>
         </div>
-        <div class="top-header__actions">
-          <button id="btn-install-pwa" class="btn-utility btn-utility--accent" type="button" hidden aria-label="Installer l'application sur l'écran d'accueil">
-            Installer
-          </button>
-          <button id="btn-open-settings" class="btn-utility" type="button" aria-label="Ouvrir les réglages de voix, de thème et l'historique">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-            </svg>
-            <span>Réglages</span>
-          </button>
+        <div class="brand__text">
+          <h1 class="brand__title">Coach Sportif IA</h1>
         </div>
       </header>
 
-      <!-- BANDEAU UNIFIÉ COMPACT : PROFIL VALIDE / INVALIDE + CURSEUR DE NIVEAU -->
-      <section class="control-deck" aria-label="Profil postural et niveau sportif">
-        <!-- Profil postural -->
-        <div class="control-deck__block">
-          <div class="control-deck__row">
-            <span id="heading-profile" class="control-deck__label">Profil d’équilibre</span>
-            <span id="profile-active-badge" class="status-chip status-chip--warm">Mode Invalide</span>
-          </div>
-          <div class="profile-toggle" role="radiogroup" aria-labelledby="heading-profile">
-            <button id="btn-mode-invalide" type="button" class="profile-toggle__btn" role="radio" aria-checked="true" data-mode="invalide">
-              <span class="profile-toggle__check" aria-hidden="true">✓</span>
-              <span class="profile-toggle__text">
-                <span class="profile-toggle__label">Mode Invalide</span>
-                <span class="profile-toggle__hint">Couché, chaise, appui sécurisé</span>
-              </span>
-            </button>
-            <button id="btn-mode-valide" type="button" class="profile-toggle__btn" role="radio" aria-checked="false" data-mode="valide">
-              <span class="profile-toggle__check" aria-hidden="true">✓</span>
-              <span class="profile-toggle__text">
-                <span class="profile-toggle__label">Mode Valide</span>
-                <span class="profile-toggle__hint">Toutes positions libres</span>
-              </span>
-            </button>
-          </div>
-          <p id="profile-explanation" class="sr-only">Mode Invalide actif.</p>
+      <!-- BLOC UNIQUE COMPACT : INVALIDE / VALIDE + DÉBUTANT / MOYEN / CONFIRMÉ -->
+      <section class="control-deck" aria-label="Profil et niveau sportif">
+        <div class="profile-toggle" role="radiogroup" aria-label="Profil d'équilibre">
+          <button id="btn-mode-invalide" type="button" class="profile-toggle__btn" role="radio" aria-checked="true" data-mode="invalide">
+            <span class="profile-toggle__check" aria-hidden="true">✓</span>
+            <span class="profile-toggle__label">Invalide</span>
+          </button>
+          <button id="btn-mode-valide" type="button" class="profile-toggle__btn" role="radio" aria-checked="false" data-mode="valide">
+            <span class="profile-toggle__check" aria-hidden="true">✓</span>
+            <span class="profile-toggle__label">Valide</span>
+          </button>
         </div>
 
-        <div class="control-deck__divider" aria-hidden="true"></div>
-
-        <!-- Curseur de niveau sportif -->
-        <div class="control-deck__block">
-          <div class="control-deck__row">
-            <span id="heading-level" class="control-deck__label">Niveau sportif</span>
-            <span id="level-active-badge" class="status-chip status-chip--gold">Débutant</span>
-          </div>
-          <div class="level-slider-wrap">
-            <label for="level-slider" class="sr-only">Choisir votre niveau sportif : Débutant, Moyen ou Confirmé</label>
-            <input id="level-slider" class="level-slider" type="range" min="0" max="2" step="1" value="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Débutant">
-          </div>
-          <div class="level-steps" role="group" aria-label="Paliers de niveau sportif">
-            <button type="button" class="level-step-btn" data-level="0" id="btn-level-0" aria-pressed="true">Débutant</button>
-            <button type="button" class="level-step-btn" data-level="1" id="btn-level-1" aria-pressed="false">Moyen</button>
-            <button type="button" class="level-step-btn" data-level="2" id="btn-level-2" aria-pressed="false">Confirmé</button>
-          </div>
-          <p id="level-explanation" class="control-deck__hint">Effort 35 s • Récupération 25 s</p>
+        <div class="level-steps" role="group" aria-label="Niveau sportif">
+          <button type="button" class="level-step-btn" data-level="0" id="btn-level-0" aria-pressed="true">Débutant</button>
+          <button type="button" class="level-step-btn" data-level="1" id="btn-level-1" aria-pressed="false">Moyen</button>
+          <button type="button" class="level-step-btn" data-level="2" id="btn-level-2" aria-pressed="false">Confirmé</button>
         </div>
+
+        <p id="profile-explanation" class="sr-only">Mode Invalide actif.</p>
+        <p id="level-explanation" class="sr-only">Niveau Débutant.</p>
       </section>
 
       <!-- GRAND CARRÉ MAÎTRE 2×2 : LES 4 MODULES PRINCIPAUX (LOGIQUE 2 HEURES) -->
@@ -225,6 +220,10 @@
             <div class="progress-track__fill" id="daily-progress-fill" style="width: 0%"></div>
           </div>
         </div>
+
+        <button id="btn-home-share" class="btn-secondary-wide" type="button" aria-label="Partager l'application Coach Sportif IA sur WhatsApp ou par message">
+          Partager l’application (WhatsApp / SMS)
+        </button>
       </section>
     </main>
 
@@ -306,8 +305,33 @@
 
         <!-- Sous-état B : Exercice en cours / Installation / Récupération -->
         <div id="session-active-panel" class="active-panel" hidden>
-          <div class="timer-display">
-            <div class="timer-ring-wrap">
+          <div id="timer-display-box" class="timer-display">
+            <!-- Chrono compact discret sur le côté pendant les exercices de respiration -->
+            <div id="timer-compact-corner" class="timer-compact-corner" hidden>
+              <span id="timer-compact-phase" class="timer-compact-corner__phase">RESPIRATION GUIDÉE</span>
+              <span id="timer-compact-clock" class="timer-compact-corner__clock" aria-label="Temps restant">05:00</span>
+            </div>
+
+            <!-- Guide visuel & sonore de respiration (Cohérence cardiaque, Sophrologie, Autohypnose) -->
+            <div id="breath-coach-stage" class="breath-stage" hidden>
+              <div class="breath-orb-wrap">
+                <div class="breath-orb-halo" aria-hidden="true"></div>
+                <div id="breath-orb" class="breath-orb breath-orb--inhale">
+                  <span id="breath-orb-label" class="breath-orb__label">INSPIREZ</span>
+                  <span id="breath-orb-count" class="breath-orb__count">5</span>
+                </div>
+              </div>
+              <p id="breath-milestone-banner" class="breath-stage__milestone-banner">Début d’inspiration</p>
+              <div class="breath-milestones" role="status" aria-live="polite">
+                <div id="ms-start-in" class="breath-milestone">▲ Début inspir</div>
+                <div id="ms-end-in" class="breath-milestone">● Fin inspir</div>
+                <div id="ms-start-out" class="breath-milestone">▼ Début expir</div>
+                <div id="ms-end-out" class="breath-milestone">○ Fin expir</div>
+              </div>
+            </div>
+
+            <!-- Chronomètre circulaire standard (Pilates, Musculation, Installation) -->
+            <div id="timer-ring-wrap" class="timer-ring-wrap">
               <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
                 <circle class="timer-ring__track" cx="110" cy="110" r="98"/>
                 <circle id="timer-ring-progress" class="timer-ring__progress" cx="110" cy="110" r="98"/>
@@ -328,10 +352,10 @@
           <article class="exercise-card" aria-label="Consignes détaillées de l'exercice en cours">
             <div class="exercise-card__badges">
               <span id="ex-focus-badge" class="status-chip status-chip--warm">Haut du corps</span>
-              <span id="ex-equipment-badge" class="status-chip status-chip--muted">Chaise stable</span>
+              <span id="ex-equipment-badge" class="status-chip status-chip--muted">Banc inclinable</span>
             </div>
             <h2 id="ex-name" class="exercise-card__title">Nom de l'exercice</h2>
-            <p id="ex-posture" class="exercise-card__posture">Posture : Assis sur chaise</p>
+            <p id="ex-posture" class="exercise-card__posture">Posture : Assis</p>
 
             <div id="ex-invalide-box" class="safety-callout" hidden>
               <strong>Sécurité équilibre (Mode Invalide) :</strong>
@@ -396,7 +420,7 @@
 
         <div class="controls-dock__row">
           <button id="btn-repeat-cues" class="btn-dock-secondary" type="button" aria-label="Répéter les consignes posturales à voix haute">
-            Répéter consignes
+            Répéter
           </button>
           <button id="btn-next-step" class="btn-dock-secondary" type="button" aria-label="Passer à l'exercice suivant">
             Suivant →
@@ -408,211 +432,268 @@
       </footer>
     </section>
 
-    <!-- ==================== ÉCRAN RÉGLAGES & HISTORIQUE ==================== -->
-    <section id="view-settings" class="view" aria-label="Réglages visuels, vocaux et historique" hidden>
+    <!-- ==================== ÉCRAN RÉGLAGES INTUITIFS (4 ONGLETS CLAIRS) ==================== -->
+    <section id="view-settings" class="view" aria-label="Réglages et historique" hidden>
       <header class="session-header">
         <button id="btn-close-settings" class="btn-utility" type="button">
           ← Retour
         </button>
-        <h2 class="settings-header-title">Réglages &amp; Historique</h2>
+        <h2 class="settings-header-title">Réglages</h2>
         <span aria-hidden="true"></span>
       </header>
 
+      <!-- Bouton Partager pleine largeur juste au-dessus des 4 boutons de réglages -->
+      <button id="btn-share-app" class="btn-secondary-wide btn-secondary-wide--accent" type="button" aria-label="Partager l'application Coach Sportif IA sur WhatsApp ou par message">
+        Partager l’application (WhatsApp / SMS)
+      </button>
+
+      <!-- 4 grands onglets clairs et lisibles -->
+      <nav class="settings-tabs" role="tablist" aria-label="Catégories de réglages">
+        <button type="button" role="tab" class="settings-tab-btn" id="tab-btn-voice" data-settings-tab="voice" aria-selected="true">
+          Voix &amp; Micro
+        </button>
+        <button type="button" role="tab" class="settings-tab-btn" id="tab-btn-music" data-settings-tab="music" aria-selected="false">
+          Musique
+        </button>
+        <button type="button" role="tab" class="settings-tab-btn" id="tab-btn-display" data-settings-tab="display" aria-selected="false">
+          Confort
+        </button>
+        <button type="button" role="tab" class="settings-tab-btn" id="tab-btn-history" data-settings-tab="history" aria-selected="false">
+          Historique
+        </button>
+      </nav>
+
       <div class="settings-stack">
-        <!-- 1. Charte visuelle confort photophobe -->
-        <section class="control-card" aria-labelledby="heading-visual-comfort">
-          <div class="control-card__header">
-            <h3 id="heading-visual-comfort" class="control-card__title">Confort visuel photophobe</h3>
-            <span id="theme-active-badge" class="status-chip status-chip--warm">Ambre Photophobe</span>
-          </div>
-          <p class="control-card__desc">
-            Teintes chaudes mates sans lumière bleue ni blanc pur éblouissant, réduisant la halation et la fatigue visuelle.
-          </p>
-          <div class="level-steps" role="radiogroup" aria-labelledby="heading-visual-comfort">
-            <button type="button" class="level-step-btn theme-btn" data-theme-choice="amber" id="btn-theme-amber">Ambre doux</button>
-            <button type="button" class="level-step-btn theme-btn" data-theme-choice="fl41" id="btn-theme-fl41">Filtre FL-41</button>
-            <button type="button" class="level-step-btn theme-btn" data-theme-choice="contrast" id="btn-theme-contrast">Contraste +</button>
-          </div>
-        </section>
-
-        <!-- 2. Voix naturelle, fluide et options Studio IA -->
-        <section class="control-card" aria-labelledby="heading-voice">
-          <div class="control-card__header">
-            <h3 id="heading-voice" class="control-card__title">Voix naturelle &amp; alertes -5 secondes</h3>
-            <span id="voice-active-badge" class="status-chip">Prosodie fluide</span>
-          </div>
-
-          <p id="voice-current-label" class="control-card__desc">
-            Voix active : sélection automatique de la meilleure voix française naturelle.
-          </p>
-
-          <div id="voice-quality-tip" class="safety-callout" hidden>
-            <strong>Astuce voix ultra-naturelle :</strong> votre navigateur propose actuellement une ancienne voix système. Pour une voix française gratuite beaucoup plus humaine, ouvrez l’application dans <strong>Microsoft Edge</strong> (voix neurales <em>Vivienne / Denise / Henri</em>), téléchargez <em>Amélie / Thomas Améliorée</em> sur iPhone, ou activez la <strong>Voix IA Studio</strong> ci-dessous.
-          </div>
-
-          <div class="settings-toggle-row">
-            <button id="btn-pref-voice" type="button" class="btn-secondary-wide" aria-pressed="true">Voix du Coach : ACTIVÉE</button>
-            <button id="btn-pref-sound" type="button" class="btn-secondary-wide" aria-pressed="true">Signaux doux (-5 s) : ACTIVÉS</button>
-          </div>
-
-          <div class="form-field">
-            <label for="piper-voice-select" class="form-field__label">Voix Neurale Française Gratuite (Piper / GitHub — hors ligne) :</label>
-            <select id="piper-voice-select" class="select-accessible" aria-label="Choisir la voix neurale Piper française (féminine ou masculine)">
-              <optgroup label="Voix féminines">
-                <option value="fr_FR-siwis-medium">Siwis — Féminine neurale (Recommandée • ~60 Mo)</option>
-                <option value="fr_FR-upmc-medium">UPMC — Féminine neurale claire (~60 Mo)</option>
-                <option value="fr_FR-siwis-low">Siwis Légère — Féminine rapide (~25 Mo)</option>
-              </optgroup>
-              <optgroup label="Voix masculines">
-                <option value="fr_FR-tom-medium">Tom — Masculine neurale posée (~60 Mo)</option>
-                <option value="fr_FR-gilles-low">Gilles — Masculine neurale directe (~25 Mo)</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <p id="piper-status-text" class="control-card__desc">
-            Voix neurale gratuite prête à être mise en cache localement (zéro clé API).
-          </p>
-
-          <button id="btn-download-piper" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
-            Activer &amp; télécharger la voix neurale (1 seul chargement)
-          </button>
-
-          <div class="form-field">
-            <label for="voice-select" class="form-field__label">Voix de secours de l’appareil :</label>
-            <select id="voice-select" class="select-accessible" aria-label="Choisir une voix française de l’appareil">
-              <option value="">Automatique (meilleure voix naturelle détectée)</option>
-            </select>
-          </div>
-
-          <div class="speed-group">
-            <p class="control-card__desc">Cadence du coach :</p>
-            <div class="level-steps">
-              <button type="button" class="level-step-btn speed-btn" data-speed="0.9">Posée</button>
-              <button type="button" class="level-step-btn speed-btn" data-speed="1">Naturelle</button>
-              <button type="button" class="level-step-btn speed-btn" data-speed="1.1">Dynamique</button>
+        <!-- ========== ONGLET 1 : VOIX (GEMINI + PIPER) & MICRO ========== -->
+        <div id="settings-panel-voice" class="settings-stack" role="tabpanel" aria-labelledby="tab-btn-voice">
+          <section class="control-card" aria-labelledby="heading-voice">
+            <div class="control-card__header">
+              <h3 id="heading-voice" class="control-card__title">Voix du Coach &amp; Micro</h3>
+              <span id="voice-active-badge" class="status-chip status-chip--warm">Voix Neurale</span>
             </div>
-          </div>
 
-          <button id="btn-test-voice" type="button" class="btn-secondary-wide">
-            Écouter la voix du Coach et le repère -5 s
-          </button>
+            <p id="voice-current-label" class="control-card__desc">
+              Voix active : sélection automatique.
+            </p>
 
-          <details class="studio-voice-drawer">
-            <summary class="studio-voice-drawer__summary">
-              Moteur vocal avancé (Piper Neural, Système, OpenAI ou ElevenLabs)
-            </summary>
-            <div class="studio-voice-drawer__body">
-              <p class="control-card__desc">
-                <strong>Piper Neural (GitHub)</strong> est activé par défaut gratuitement. Vous pouvez aussi basculer sur la voix système ou connecter une clé personnelle OpenAI / ElevenLabs.
-              </p>
-              <div class="level-steps" role="radiogroup" aria-label="Fournisseur vocal">
-                <button type="button" class="level-step-btn provider-btn" data-provider="piper">Piper Neural</button>
-                <button type="button" class="level-step-btn provider-btn" data-provider="system">Système</button>
-                <button type="button" class="level-step-btn provider-btn" data-provider="openai">OpenAI</button>
-                <button type="button" class="level-step-btn provider-btn" data-provider="elevenlabs">ElevenLabs</button>
-              </div>
-              <div id="ai-voice-config-fields" class="ai-voice-fields" hidden>
-                <div class="form-field">
-                  <label for="ai-voice-key" class="form-field__label">Clé API personnelle (stockée uniquement en local) :</label>
-                  <input id="ai-voice-key" type="password" class="input-accessible" autocomplete="off" placeholder="Collez votre clé API personnelle">
-                </div>
-                <div class="form-field">
-                  <label for="ai-voice-preset" class="form-field__label">Timbre vocal (OpenAI : coral, nova, onyx, alloy — ou Voice ID ElevenLabs) :</label>
-                  <input id="ai-voice-preset" type="text" class="input-accessible" value="coral" placeholder="coral">
-                </div>
-                <div class="settings-toggle-row">
-                  <button id="btn-save-ai-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Enregistrer</button>
-                  <button id="btn-clear-ai-voice" type="button" class="btn-secondary-wide">Effacer la clé</button>
-                </div>
+            <div class="settings-toggle-row">
+              <button id="btn-pref-voice" type="button" class="btn-secondary-wide" aria-pressed="true">Voix : ACTIVÉE</button>
+              <button id="btn-pref-mic" type="button" class="btn-secondary-wide" aria-pressed="false">Micro mains libres : OFF</button>
+            </div>
+
+            <div class="speed-group">
+              <p class="control-card__desc">Cadence de parole :</p>
+              <div class="level-steps">
+                <button type="button" class="level-step-btn speed-btn" data-speed="0.9">Posée</button>
+                <button type="button" class="level-step-btn speed-btn" data-speed="1">Naturelle</button>
+                <button type="button" class="level-step-btn speed-btn" data-speed="1.1">Dynamique</button>
               </div>
             </div>
-          </details>
-        </section>
 
-        <!-- 2b. Musique de fond libre de droits, Plateformes musicales & Pilotage vocal mains libres -->
-        <section class="control-card" aria-labelledby="heading-ambiance">
-          <h3 id="heading-ambiance" class="control-card__title">Musique libre de droits, Plateformes &amp; Micro mains libres</h3>
-          <p id="music-source-summary" class="control-card__desc">
-            Musique libre de droits intégrée active (100 % hors ligne, audible sur smartphone). Le volume baisse automatiquement quand le coach parle.
-          </p>
-          <div class="settings-toggle-row">
-            <button id="btn-pref-music" type="button" class="btn-secondary-wide" aria-pressed="true">Musique de fond : ACTIVÉE</button>
-            <button id="btn-pref-mic" type="button" class="btn-secondary-wide" aria-pressed="false">Micro mains libres : DÉSACTIVÉ</button>
-          </div>
+            <button id="btn-test-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+              Écouter la voix du Coach
+            </button>
+          </section>
 
-          <button id="btn-source-royalty-free" type="button" class="btn-secondary-wide btn-secondary-wide--accent" aria-pressed="true">
-            ✓ Musique libre de droits intégrée (100 % gratuite &amp; hors ligne)
-          </button>
+          <!-- Couplage Gemini TTS : 3 voix féminines + 3 voix masculines -->
+          <section class="control-card" aria-labelledby="heading-gemini-voice">
+            <div class="control-card__header">
+              <h3 id="heading-gemini-voice" class="control-card__title">6 Voix Gemini (3 Féminines • 3 Masculines)</h3>
+              <span class="status-chip">Naturelle IA</span>
+            </div>
+            <p class="control-card__desc">
+              Choisissez votre voix Gemini puis collez votre clé API gratuite Google AI Studio (stockée uniquement sur votre téléphone).
+            </p>
 
-          <div class="form-field">
-            <label for="music-volume-slider" class="form-field__label">Volume de la musique de fond (audible sur haut-parleur téléphone) :</label>
-            <input id="music-volume-slider" class="level-slider" type="range" min="15" max="90" step="5" value="50" aria-label="Volume de la musique de fond">
-          </div>
+            <div class="voice-grid-2" role="radiogroup" aria-label="Choix parmi les 6 voix Gemini">
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Aoede">♀ Aoede (Douce)</button>
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Charon">♂ Charon (Calme)</button>
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Kore">♀ Kore (Claire)</button>
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Puck">♂ Puck (Dynamique)</button>
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Leda">♀ Leda (Posée)</button>
+              <button type="button" class="level-step-btn gemini-voice-btn" data-gemini-voice="Fenrir">♂ Fenrir (Grave)</button>
+            </div>
 
-          <button id="btn-test-music" type="button" class="btn-secondary-wide">
-            Écouter la musique libre de droits (6 secondes)
-          </button>
+            <div class="form-field">
+              <label for="gemini-api-key-input" class="form-field__label">Votre clé API Gemini (Google AI Studio) :</label>
+              <input id="gemini-api-key-input" type="password" class="input-accessible" autocomplete="off" placeholder="Collez votre clé AIza…">
+            </div>
 
-          <div class="form-field">
-            <label class="form-field__label">Importer vos propres fichiers audio (MP3, M4A, WAV libres de droits) :</label>
-            <input id="input-local-music" type="file" accept="audio/*" multiple hidden>
             <div class="settings-toggle-row">
-              <button id="btn-import-music" type="button" class="btn-secondary-wide">Choisir mes musiques (MP3 / WAV)</button>
-              <button id="btn-clear-local-music" type="button" class="btn-secondary-wide" hidden>Revenir à la musique libre de droits</button>
+              <button id="btn-save-gemini-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Activer ma voix Gemini</button>
+              <button id="btn-get-gemini-key" type="button" class="btn-secondary-wide">Obtenir ma clé gratuite ↗</button>
             </div>
-          </div>
+          </section>
 
-          <div class="form-field">
-            <label for="playlist-url-input" class="form-field__label">Ouvrir vos plateformes musicales abonnées (en arrière-plan pendant la séance) :</label>
-            <div class="level-steps" role="group" aria-label="Plateformes musicales ligne 1">
-              <button type="button" class="level-step-btn platform-btn" data-url="https://music.youtube.com/">YouTube Music</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://open.spotify.com/">Spotify</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://www.deezer.com/">Deezer</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://music.apple.com/">Apple Music</button>
+          <!-- Voix Neurale 100 % gratuite sans clé (Piper / GitHub) -->
+          <section class="control-card" aria-labelledby="heading-piper-voice">
+            <h3 id="heading-piper-voice" class="control-card__title">Voix Neurale Gratuite sans clé (Hors ligne)</h3>
+            <div class="form-field">
+              <label for="piper-voice-select" class="form-field__label">6 voix françaises gratuites (Piper / GitHub) :</label>
+              <select id="piper-voice-select" class="select-accessible" aria-label="Choisir une voix neurale Piper gratuite">
+                <option value="fr_FR-siwis-medium">♀ Siwis — Féminine naturelle (Recommandée)</option>
+                <option value="fr_FR-upmc-medium">♀ UPMC — Féminine claire</option>
+                <option value="fr_FR-siwis-low">♀ Siwis Légère — Rapide (~25 Mo)</option>
+                <option value="fr_FR-tom-medium">♂ Tom — Masculine posée</option>
+                <option value="fr_FR-gilles-low">♂ Gilles — Masculine rapide (~25 Mo)</option>
+                <option value="fr_FR-mls-medium">♂ MLS — Masculine calme</option>
+              </select>
             </div>
-            <div class="level-steps" role="group" aria-label="Plateformes musicales ligne 2" style="margin-top: 8px;">
-              <button type="button" class="level-step-btn platform-btn" data-url="https://music.amazon.fr/">Amazon Music</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://play.qobuz.com/">Qobuz</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://listen.tidal.com/">Tidal</button>
-              <button type="button" class="level-step-btn platform-btn" data-url="https://soundcloud.com/">SoundCloud</button>
-            </div>
-          </div>
+            <p id="piper-status-text" class="control-card__desc">
+              Prête à être téléchargée une seule fois (100 % gratuite, zéro clé API).
+            </p>
+            <button id="btn-download-piper" type="button" class="btn-secondary-wide">
+              Activer &amp; télécharger cette voix gratuite
+            </button>
 
-          <div class="form-field">
-            <label for="playlist-url-input" class="form-field__label">Lien direct de votre playlist favorite (mémorisé localement) :</label>
-            <input id="playlist-url-input" type="url" class="input-accessible" placeholder="Collez un lien YouTube Music, Spotify, Deezer, Apple Music, Amazon Music, Qobuz…">
+            <div id="voice-quality-tip" class="safety-callout" hidden>
+              <strong>Astuce :</strong> activez une <strong>voix Gemini</strong> ou téléchargez la <strong>voix neurale gratuite</strong> ci-dessus pour remplacer la voix synthétique par défaut de l’appareil.
+            </div>
+
+            <details class="studio-voice-drawer">
+              <summary class="studio-voice-drawer__summary">
+                Options vocales avancées (Appareil, OpenAI, ElevenLabs)
+              </summary>
+              <div class="studio-voice-drawer__body">
+                <div class="form-field">
+                  <label for="voice-select" class="form-field__label">Voix de secours de l’appareil :</label>
+                  <select id="voice-select" class="select-accessible" aria-label="Choisir une voix de l'appareil">
+                    <option value="">Automatique</option>
+                  </select>
+                </div>
+                <div class="platform-grid" role="radiogroup" aria-label="Moteur vocal">
+                  <button type="button" class="level-step-btn provider-btn" data-provider="gemini">Gemini IA</button>
+                  <button type="button" class="level-step-btn provider-btn" data-provider="piper">Piper Gratuit</button>
+                  <button type="button" class="level-step-btn provider-btn" data-provider="system">Appareil</button>
+                  <button type="button" class="level-step-btn provider-btn" data-provider="openai">OpenAI</button>
+                  <button type="button" class="level-step-btn provider-btn" data-provider="elevenlabs">ElevenLabs</button>
+                </div>
+                <div id="ai-voice-config-fields" class="ai-voice-fields" hidden>
+                  <div class="form-field">
+                    <label for="ai-voice-key" class="form-field__label">Clé API OpenAI ou ElevenLabs :</label>
+                    <input id="ai-voice-key" type="password" class="input-accessible" autocomplete="off" placeholder="Collez votre clé API">
+                  </div>
+                  <div class="form-field">
+                    <label for="ai-voice-preset" class="form-field__label">Timbre vocal (ex : coral, nova ou Voice ID) :</label>
+                    <input id="ai-voice-preset" type="text" class="input-accessible" value="coral" placeholder="coral">
+                  </div>
+                  <div class="settings-toggle-row">
+                    <button id="btn-save-ai-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Enregistrer</button>
+                    <button id="btn-clear-ai-voice" type="button" class="btn-secondary-wide">Effacer la clé</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <!-- ========== ONGLET 2 : MUSIQUE STUDIO & PLATEFORMES ========== -->
+        <div id="settings-panel-music" class="settings-stack" role="tabpanel" aria-labelledby="tab-btn-music" hidden>
+          <section class="control-card" aria-labelledby="heading-ambiance">
+            <h3 id="heading-ambiance" class="control-card__title">Musique libre de droits studio</h3>
+            <p id="music-source-summary" class="control-card__desc">
+              Vraies pistes MP3 enregistrées (Vagues, Zen, Chillhop instrumental) — baisse automatique dès que le coach parle.
+            </p>
             <div class="settings-toggle-row">
-              <button id="btn-save-playlist-url" type="button" class="btn-secondary-wide">Enregistrer ma playlist</button>
-              <button id="btn-open-saved-playlist" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Lancer ma playlist ↗</button>
+              <button id="btn-pref-music" type="button" class="btn-secondary-wide" aria-pressed="true">Musique : ACTIVÉE</button>
+              <button id="btn-source-royalty-free" type="button" class="btn-secondary-wide btn-secondary-wide--accent" aria-pressed="true">✓ Pistes studio intégrées</button>
             </div>
-          </div>
-        </section>
 
-        <!-- 3. Support Musculation / Callisthénie -->
-        <section class="control-card" aria-labelledby="heading-support">
-          <h3 id="heading-support" class="control-card__title">Matériel Musculation &amp; Callisthénie</h3>
-          <p class="control-card__desc">Votre équipement : 2 haltères, banc inclinable, tapis de sol et mur disponible (zéro élastique).</p>
-          <div class="level-steps" role="radiogroup" aria-labelledby="heading-support">
-            <button type="button" class="level-step-btn support-btn" data-support="both" id="btn-support-both">Banc + Mur + Tapis</button>
-            <button type="button" class="level-step-btn support-btn" data-support="bench" id="btn-support-bench">Banc inclinable</button>
-            <button type="button" class="level-step-btn support-btn" data-support="chair" id="btn-support-chair">Chaise / Mur</button>
-          </div>
-        </section>
+            <div class="form-field">
+              <label for="music-volume-slider" class="form-field__label">Volume de la musique :</label>
+              <input id="music-volume-slider" class="level-slider" type="range" min="15" max="90" step="5" value="50" aria-label="Volume de la musique de fond">
+            </div>
 
-        <!-- 4. Historique local des séances -->
-        <section class="control-card" aria-labelledby="heading-history">
-          <div class="control-card__header">
-            <h3 id="heading-history" class="control-card__title">Historique local des séances</h3>
-            <button id="btn-clear-history" type="button" class="btn-utility btn-utility--danger">Effacer</button>
-          </div>
-          <p id="history-alternance-summary" class="control-card__desc"></p>
-          <ul id="history-list" class="history-list" aria-live="polite"></ul>
-        </section>
+            <div class="settings-toggle-row">
+              <button id="btn-test-music" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+                Écouter la musique (9 s)
+              </button>
+              <button id="btn-next-track" type="button" class="btn-secondary-wide">
+                Changer de piste ⏭
+              </button>
+            </div>
+          </section>
+
+          <section class="control-card" aria-labelledby="heading-platforms">
+            <h3 id="heading-platforms" class="control-card__title">Vos plateformes &amp; fichiers MP3</h3>
+            <div class="form-field">
+              <label class="form-field__label">Importer vos fichiers MP3 / M4A / WAV :</label>
+              <input id="input-local-music" type="file" accept="audio/*" multiple hidden>
+              <div class="settings-toggle-row">
+                <button id="btn-import-music" type="button" class="btn-secondary-wide">Choisir mes MP3 / WAV</button>
+                <button id="btn-clear-local-music" type="button" class="btn-secondary-wide" hidden>Revenir aux pistes studio</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label">Ouvrir votre plateforme musicale en arrière-plan :</label>
+              <div class="platform-grid" role="group" aria-label="Plateformes musicales">
+                <button type="button" class="level-step-btn platform-btn" data-url="https://music.youtube.com/">YouTube Music</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://open.spotify.com/">Spotify</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://www.deezer.com/">Deezer</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://music.apple.com/">Apple Music</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://music.amazon.fr/">Amazon Music</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://play.qobuz.com/">Qobuz</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://listen.tidal.com/">Tidal</button>
+                <button type="button" class="level-step-btn platform-btn" data-url="https://soundcloud.com/">SoundCloud</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="playlist-url-input" class="form-field__label">Lien de votre playlist favorite (mémorisé) :</label>
+              <input id="playlist-url-input" type="url" class="input-accessible" placeholder="Collez un lien YouTube Music, Spotify, Deezer…">
+              <div class="settings-toggle-row">
+                <button id="btn-save-playlist-url" type="button" class="btn-secondary-wide">Enregistrer</button>
+                <button id="btn-open-saved-playlist" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Lancer ma playlist ↗</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ========== ONGLET 3 : CONFORT VISUEL, VEILLE & MATÉRIEL ========== -->
+        <div id="settings-panel-display" class="settings-stack" role="tabpanel" aria-labelledby="tab-btn-display" hidden>
+          <section class="control-card" aria-labelledby="heading-visual-comfort">
+            <div class="control-card__header">
+              <h3 id="heading-visual-comfort" class="control-card__title">Confort visuel photophobe</h3>
+              <span id="theme-active-badge" class="status-chip status-chip--warm">Ambre Photophobe</span>
+            </div>
+            <p class="control-card__desc">
+              Teintes chaudes mates sans blanc éblouissant. L’écran reste automatiquement allumé tant que l’application est ouverte.
+            </p>
+            <div class="level-steps" role="radiogroup" aria-labelledby="heading-visual-comfort">
+              <button type="button" class="level-step-btn theme-btn" data-theme-choice="amber" id="btn-theme-amber">Ambre doux</button>
+              <button type="button" class="level-step-btn theme-btn" data-theme-choice="fl41" id="btn-theme-fl41">Filtre FL-41</button>
+              <button type="button" class="level-step-btn theme-btn" data-theme-choice="contrast" id="btn-theme-contrast">Contraste +</button>
+            </div>
+            <button id="btn-pref-sound" type="button" class="btn-secondary-wide" aria-pressed="true">Signaux sonores (-5 s &amp; respiration) : ACTIVÉS</button>
+          </section>
+
+          <section class="control-card" aria-labelledby="heading-support">
+            <h3 id="heading-support" class="control-card__title">Matériel d’entraînement</h3>
+            <p class="control-card__desc">Équipement calibré : 2 haltères, banc inclinable, tapis de sol et mur disponible (zéro élastique).</p>
+            <div class="level-steps" role="radiogroup" aria-labelledby="heading-support">
+              <button type="button" class="level-step-btn support-btn" data-support="both" id="btn-support-both">Banc + Mur</button>
+              <button type="button" class="level-step-btn support-btn" data-support="bench" id="btn-support-bench">Banc seul</button>
+              <button type="button" class="level-step-btn support-btn" data-support="chair" id="btn-support-chair">Chaise / Mur</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- ========== ONGLET 4 : HISTORIQUE ========== -->
+        <div id="settings-panel-history" class="settings-stack" role="tabpanel" aria-labelledby="tab-btn-history" hidden>
+          <section class="control-card" aria-labelledby="heading-history">
+            <div class="control-card__header">
+              <h3 id="heading-history" class="control-card__title">Historique local des séances</h3>
+              <button id="btn-clear-history" type="button" class="btn-utility btn-utility--danger">Effacer</button>
+            </div>
+            <p id="history-alternance-summary" class="control-card__desc"></p>
+            <ul id="history-list" class="history-list" aria-live="polite"></ul>
+          </section>
+        </div>
       </div>
     </section>
   </div>
 
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=17"></script>
 </body>
 </html>
