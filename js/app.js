@@ -89,6 +89,7 @@ const els = {
   btnSessionVoiceToggle: $('btn-session-voice-toggle'),
   btnSessionMicToggle: $('btn-session-mic-toggle'),
   btnSessionMusicToggle: $('btn-session-music-toggle'),
+  btnSessionPlaylist: $('btn-session-playlist'),
   micHintBar: $('mic-hint-bar'),
   sessionModuleTitle: $('session-module-title'),
   sessionStepCounter: $('session-step-counter'),
@@ -149,6 +150,9 @@ const els = {
   voiceActiveBadge: $('voice-active-badge'),
   voiceCurrentLabel: $('voice-current-label'),
   voiceQualityTip: $('voice-quality-tip'),
+  piperVoiceSelect: $('piper-voice-select'),
+  piperStatusText: $('piper-status-text'),
+  btnDownloadPiper: $('btn-download-piper'),
   voiceSelect: $('voice-select'),
   providerBtns: document.querySelectorAll('.provider-btn'),
   aiVoiceConfigFields: $('ai-voice-config-fields'),
@@ -158,7 +162,17 @@ const els = {
   btnClearAiVoice: $('btn-clear-ai-voice'),
   btnPrefMusic: $('btn-pref-music'),
   btnPrefMic: $('btn-pref-mic'),
+  btnSourceRoyaltyFree: $('btn-source-royalty-free'),
   musicVolumeSlider: $('music-volume-slider'),
+  btnTestMusic: $('btn-test-music'),
+  musicSourceSummary: $('music-source-summary'),
+  inputLocalMusic: $('input-local-music'),
+  btnImportMusic: $('btn-import-music'),
+  btnClearLocalMusic: $('btn-clear-local-music'),
+  playlistUrlInput: $('playlist-url-input'),
+  btnSavePlaylistUrl: $('btn-save-playlist-url'),
+  btnOpenSavedPlaylist: $('btn-open-saved-playlist'),
+  platformBtns: document.querySelectorAll('.platform-btn'),
   supportBtns: document.querySelectorAll('.support-btn'),
   speedBtns: document.querySelectorAll('.speed-btn'),
   btnPrefVoice: $('btn-pref-voice'),
@@ -207,19 +221,20 @@ function syncVoiceConfig() {
     soundEnabled: appState.soundEnabled,
     speechSpeed: appState.speechSpeed,
     voiceURI: appState.voiceURI || '',
-    voiceProvider: appState.voiceProvider || 'system',
+    voiceProvider: appState.voiceProvider || 'piper',
+    piperVoiceId: appState.piperVoiceId || 'fr_FR-siwis-medium',
     aiVoiceKey: appState.aiVoiceKey || '',
     aiVoicePreset: appState.aiVoicePreset || 'coral'
   });
   ambientMusic.configure({
     musicEnabled: appState.musicEnabled !== false,
-    musicVolume: typeof appState.musicVolume === 'number' ? appState.musicVolume : 0.22
+    musicVolume: typeof appState.musicVolume === 'number' ? appState.musicVolume : 0.38
   });
   els.btnSessionVoiceToggle.textContent = appState.voiceEnabled ? 'Voix : ON' : 'Voix : OFF';
   els.btnSessionVoiceToggle.setAttribute('aria-pressed', String(appState.voiceEnabled));
   if (els.btnSessionMusicToggle) {
     const mOn = appState.musicEnabled !== false;
-    els.btnSessionMusicToggle.textContent = mOn ? 'Musique de fond : ON' : 'Musique de fond : OFF';
+    els.btnSessionMusicToggle.textContent = mOn ? 'Musique : ON' : 'Musique : OFF';
     els.btnSessionMusicToggle.setAttribute('aria-pressed', String(mOn));
   }
   if (els.btnSessionMicToggle) {
@@ -259,8 +274,9 @@ function updateVoiceStatusDisplay() {
   if (!els.voiceCurrentLabel) return;
   const activeLabel = voiceEngine.getActiveVoiceLabel();
   const isStudio = (appState.voiceProvider === 'openai' || appState.voiceProvider === 'elevenlabs') && Boolean(appState.aiVoiceKey);
+  const isPiper = (appState.voiceProvider || 'piper') === 'piper';
   els.voiceCurrentLabel.textContent = `Voix active : ${activeLabel}.`;
-  els.voiceActiveBadge.textContent = isStudio ? 'Voix IA Studio' : 'Prosodie fluide';
+  els.voiceActiveBadge.textContent = isStudio ? 'Voix IA Studio' : isPiper ? 'Voix Neurale Piper' : 'Prosodie fluide';
   if (els.voiceQualityTip) {
     els.voiceQualityTip.hidden = !voiceEngine.isUsingLegacyRoboticVoice();
   }
@@ -315,10 +331,8 @@ function renderHome() {
   els.moduleMeta.pilates.textContent = `${nextPil} • ${lvl.label}`;
 
   const supportShort = appState.supportPreference === 'chair'
-    ? 'Chaise'
-    : appState.supportPreference === 'bench'
-      ? 'Banc inclinable'
-      : 'Haltères & Banc';
+    ? '2 Haltères & Mur'
+    : '2 Haltères & Banc';
   els.moduleMeta.strength.textContent = `${nextStr} • ${supportShort}`;
 
   els.moduleMeta.stretching.textContent = today.completedModules.has('stretching')
@@ -361,20 +375,39 @@ function renderSettings() {
     els.btnPrefMic.setAttribute('aria-pressed', String(micPref));
   }
   if (els.musicVolumeSlider) {
-    els.musicVolumeSlider.value = String(Math.round((appState.musicVolume || 0.22) * 100));
+    els.musicVolumeSlider.value = String(Math.round((appState.musicVolume || 0.50) * 100));
+  }
+  if (els.btnSourceRoyaltyFree) {
+    const rfActive = appState.musicEnabled !== false && !ambientMusic.hasCustomTracks();
+    els.btnSourceRoyaltyFree.setAttribute('aria-pressed', String(rfActive));
+    els.btnSourceRoyaltyFree.textContent = rfActive
+      ? '✓ Musique libre de droits intégrée (ACTIVE — 100 % gratuite & hors ligne)'
+      : 'Activer la musique libre de droits intégrée (100 % gratuite & hors ligne)';
+  }
+  if (els.musicSourceSummary) {
+    els.musicSourceSummary.textContent = `${ambientMusic.getSourceSummary()}. Le volume baisse automatiquement dès que le coach parle.`;
+  }
+  if (els.btnClearLocalMusic) {
+    els.btnClearLocalMusic.hidden = !ambientMusic.hasCustomTracks();
+  }
+  if (els.playlistUrlInput) {
+    els.playlistUrlInput.value = appState.playlistUrl || '';
   }
 
-  // Liste des voix FR & fournisseur Studio IA
+  // Liste des voix FR & fournisseur Piper / Studio IA
+  if (els.piperVoiceSelect) {
+    els.piperVoiceSelect.value = appState.piperVoiceId || 'fr_FR-siwis-medium';
+  }
   if (els.voiceSelect) {
     els.voiceSelect.value = appState.voiceURI || '';
   }
-  const provider = appState.voiceProvider || 'system';
+  const provider = appState.voiceProvider || 'piper';
   els.providerBtns.forEach((btn) => {
     const active = btn.dataset.provider === provider;
     btn.setAttribute('aria-pressed', String(active));
     btn.classList.toggle('level-step-btn--active', active);
   });
-  els.aiVoiceConfigFields.hidden = provider === 'system';
+  els.aiVoiceConfigFields.hidden = provider !== 'openai' && provider !== 'elevenlabs';
   els.aiVoiceKeyInput.value = appState.aiVoiceKey || '';
   els.aiVoicePresetInput.value = appState.aiVoicePreset || 'coral';
   updateVoiceStatusDisplay();
@@ -493,32 +526,46 @@ function handleVoiceCommand(action) {
   }
 }
 
-function startVoiceCommandsIfEnabled() {
+async function startVoiceCommandsIfEnabled() {
   if (!appState.voiceCommandsEnabled) {
     voiceCommands.stop();
     syncVoiceConfig();
-    return;
+    return false;
   }
-  const ok = voiceCommands.start({
+  const ok = await voiceCommands.start({
     onCommand: handleVoiceCommand,
+    onHeard: (transcript) => {
+      if (els.micHintBar) {
+        els.micHintBar.hidden = false;
+        els.micHintBar.textContent = `Commande entendue : « ${transcript} »`;
+      }
+    },
     onStatusChange: (status) => {
-      if (status === 'unsupported') {
+      if (status === 'listening' && els.micHintBar) {
+        els.micHintBar.hidden = false;
+        els.micHintBar.textContent = 'Micro actif — Dites : « Pause », « Poursuivre », « Répéter », « Suivant » ou « Terminer »';
+      } else if (status === 'unsupported') {
         appState = updatePreference('voiceCommandsEnabled', false);
         setAlertBanner('Micro mains libres non pris en charge par ce navigateur.', 'info');
         announceSR('Micro mains libres non pris en charge par ce navigateur.', true);
       } else if (status === 'denied') {
         appState = updatePreference('voiceCommandsEnabled', false);
-        setAlertBanner('Accès au micro refusé — boutons tactiles toujours actifs.', 'info');
+        setAlertBanner('Accès au micro refusé — autorisez le micro dans Chrome (icône cadenas en haut).', 'info');
         announceSR('Accès au micro refusé.', true);
+      } else if (status === 'no-mic') {
+        appState = updatePreference('voiceCommandsEnabled', false);
+        setAlertBanner('Aucun microphone détecté sur cet appareil.', 'info');
       }
       syncVoiceConfig();
     }
   });
-  if (ok) syncVoiceConfig();
+  syncVoiceConfig();
+  return ok;
 }
 
 function openModuleSession(moduleId, { isRenewal = false } = {}) {
   voiceEngine.unlockAudio();
+  ambientMusic.unlock();
   ambientMusic.stop(true);
   if (timerEngine) {
     timerEngine.destroy();
@@ -759,6 +806,8 @@ function bindEvents() {
 
   els.btnGiantPause.addEventListener('click', () => {
     if (!timerEngine) return;
+    voiceEngine.unlockAudio();
+    ambientMusic.unlock();
     timerEngine.togglePause();
   });
 
@@ -819,6 +868,7 @@ function bindEvents() {
 
   const toggleMusicPreference = (announce = true) => {
     voiceEngine.unlockAudio();
+    ambientMusic.unlock();
     const next = !(appState.musicEnabled !== false);
     appState = updatePreference('musicEnabled', next);
     syncVoiceConfig();
@@ -826,7 +876,7 @@ function bindEvents() {
       if (currentSession && timerEngine && timerEngine.state !== 'briefing' && timerEngine.state !== 'completed' && !timerEngine.paused) {
         ambientMusic.startForModule(currentSession.moduleId);
       }
-      if (announce) voiceEngine.speak('Musique de fond douce activée.', { tone: 'ui', interrupt: true });
+      if (announce) voiceEngine.speak('Musique de fond activée.', { tone: 'ui', interrupt: true });
     } else {
       ambientMusic.stop();
       if (announce) voiceEngine.speak('Musique de fond coupée.', { tone: 'ui', interrupt: true });
@@ -837,7 +887,22 @@ function bindEvents() {
     els.btnSessionMusicToggle.addEventListener('click', () => toggleMusicPreference(true));
   }
 
-  const toggleMicPreference = (inSession = false) => {
+  const openSavedOrDefaultPlaylist = () => {
+    const saved = (appState.playlistUrl || '').trim();
+    const targetUrl = /^https?:\/\//i.test(saved)
+      ? saved
+      : 'https://music.youtube.com/search?q=musique+libre+de+droit+sport+relaxation';
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  if (els.btnSessionPlaylist) {
+    els.btnSessionPlaylist.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      openSavedOrDefaultPlaylist();
+    });
+  }
+
+  const toggleMicPreference = async (inSession = false) => {
     voiceEngine.unlockAudio();
     if (!voiceCommands.isSupported()) {
       appState = updatePreference('voiceCommandsEnabled', false);
@@ -850,16 +915,27 @@ function bindEvents() {
     }
     const next = !appState.voiceCommandsEnabled;
     appState = updatePreference('voiceCommandsEnabled', next);
-    if (next && inSession) {
-      startVoiceCommandsIfEnabled();
-    } else if (!next) {
+    let startedOk = true;
+    if (next) {
+      if (inSession) {
+        startedOk = await startVoiceCommandsIfEnabled();
+      } else {
+        const granted = await voiceCommands.ensureMicPermission();
+        if (!granted) {
+          appState = updatePreference('voiceCommandsEnabled', false);
+          startedOk = false;
+        }
+      }
+    } else {
       voiceCommands.stop();
     }
     syncVoiceConfig();
     renderSettings();
-    const msg = next
-      ? 'Micro mains libres activé. Vous pouvez dire Pause, Poursuivre, Répéter, Suivant ou Terminer.'
-      : 'Micro mains libres désactivé.';
+    const msg = !startedOk
+      ? 'Autorisation du micro refusée. Autorisez le microphone dans les réglages Chrome pour ce site.'
+      : next
+        ? 'Micro mains libres activé. Vous pouvez dire Pause, Poursuivre, Répéter, Suivant ou Terminer.'
+        : 'Micro mains libres désactivé.';
     announceSR(msg, true);
     voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
   };
@@ -927,6 +1003,43 @@ function bindEvents() {
     });
   });
 
+  if (els.piperVoiceSelect) {
+    els.piperVoiceSelect.addEventListener('change', (e) => {
+      voiceEngine.unlockAudio();
+      appState = updatePreference('piperVoiceId', e.target.value);
+      appState = updatePreference('voiceProvider', 'piper');
+      syncVoiceConfig();
+      renderSettings();
+      voiceEngine.downloadPiperVoice(e.target.value).then((ok) => {
+        updateVoiceStatusDisplay();
+        if (ok) {
+          voiceEngine.speak(
+            'Bonjour ! Voici votre nouvelle voix neurale française. Respirez calmement, vos épaules sont détendues et votre posture est parfaitement alignée.',
+            { tone: 'energetic', interrupt: true }
+          );
+        }
+      });
+    });
+  }
+
+  if (els.btnDownloadPiper) {
+    els.btnDownloadPiper.addEventListener('click', async () => {
+      voiceEngine.unlockAudio();
+      appState = updatePreference('voiceProvider', 'piper');
+      syncVoiceConfig();
+      renderSettings();
+      const voiceId = appState.piperVoiceId || 'fr_FR-siwis-medium';
+      const ok = await voiceEngine.downloadPiperVoice(voiceId);
+      updateVoiceStatusDisplay();
+      if (ok) {
+        voiceEngine.speak(
+          'Votre voix neurale française est installée et prête hors ligne. Nous allons faire d’excellentes séances ensemble !',
+          { tone: 'energetic', interrupt: true }
+        );
+      }
+    });
+  }
+
   els.voiceSelect.addEventListener('change', (e) => {
     voiceEngine.unlockAudio();
     appState = updatePreference('voiceURI', e.target.value);
@@ -963,10 +1076,10 @@ function bindEvents() {
 
   els.btnClearAiVoice.addEventListener('click', () => {
     appState = updatePreference('aiVoiceKey', '');
-    appState = updatePreference('voiceProvider', 'system');
+    appState = updatePreference('voiceProvider', 'piper');
     syncVoiceConfig();
     renderSettings();
-    announceSR('Clé API effacée. Retour sur la voix système fluide.', true);
+    announceSR('Clé API effacée. Retour sur la voix neurale Piper.', true);
   });
 
   els.supportBtns.forEach((btn) => {
@@ -1010,11 +1123,93 @@ function bindEvents() {
     els.btnPrefMic.addEventListener('click', () => toggleMicPreference(false));
   }
 
+  if (els.btnSourceRoyaltyFree) {
+    els.btnSourceRoyaltyFree.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      ambientMusic.unlock();
+      ambientMusic.clearCustomFiles();
+      appState = updatePreference('musicEnabled', true);
+      syncVoiceConfig();
+      renderSettings();
+      ambientMusic.preview('strength', 5000);
+      announceSR('Musique libre de droits intégrée activée.', true);
+    });
+  }
+
   if (els.musicVolumeSlider) {
     els.musicVolumeSlider.addEventListener('input', (e) => {
-      const vol = Math.max(0.05, Math.min(0.55, Number(e.target.value) / 100));
+      const vol = Math.max(0.15, Math.min(0.90, Number(e.target.value) / 100));
       appState = updatePreference('musicVolume', vol);
       ambientMusic.configure({ musicVolume: vol });
+    });
+  }
+
+  if (els.btnTestMusic) {
+    els.btnTestMusic.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      ambientMusic.preview('strength', 6000);
+      announceSR('Pré-écoute de la musique de fond pendant six secondes.', true);
+    });
+  }
+
+  if (els.btnImportMusic && els.inputLocalMusic) {
+    els.btnImportMusic.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      ambientMusic.unlock();
+      els.inputLocalMusic.click();
+    });
+    els.inputLocalMusic.addEventListener('change', (e) => {
+      const count = ambientMusic.setCustomFiles(e.target.files);
+      if (count > 0) {
+        appState = updatePreference('musicEnabled', true);
+        syncVoiceConfig();
+        renderSettings();
+        const msg = `${count} piste${count > 1 ? 's' : ''} audio importée${count > 1 ? 's' : ''} pour votre fond musical.`;
+        announceSR(msg, true);
+        voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+      }
+      els.inputLocalMusic.value = '';
+    });
+  }
+
+  if (els.btnClearLocalMusic) {
+    els.btnClearLocalMusic.addEventListener('click', () => {
+      ambientMusic.clearCustomFiles();
+      renderSettings();
+      announceSR('Retour aux ambiances libres de droits intégrées.', true);
+      voiceEngine.speak('Retour aux ambiances libres de droits intégrées.', { tone: 'ui', interrupt: true });
+    });
+  }
+
+  els.platformBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      const url = btn.dataset.url;
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    });
+  });
+
+  if (els.btnSavePlaylistUrl && els.playlistUrlInput) {
+    els.btnSavePlaylistUrl.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      const raw = (els.playlistUrlInput.value || '').trim();
+      if (raw && !/^https?:\/\//i.test(raw)) {
+        announceSR('Veuillez coller une adresse web commençant par https://', true);
+        voiceEngine.speak('Veuillez coller un lien complet commençant par https.', { tone: 'ui', interrupt: true });
+        return;
+      }
+      appState = updatePreference('playlistUrl', raw);
+      renderSettings();
+      const msg = raw ? 'Lien de votre playlist enregistré localement.' : 'Lien de playlist effacé.';
+      announceSR(msg, true);
+      voiceEngine.speak(msg, { tone: 'ui', interrupt: true });
+    });
+  }
+
+  if (els.btnOpenSavedPlaylist) {
+    els.btnOpenSavedPlaylist.addEventListener('click', () => {
+      voiceEngine.unlockAudio();
+      openSavedOrDefaultPlaylist();
     });
   }
 
@@ -1109,6 +1304,24 @@ function initPWA() {
 voiceEngine.onVoicesUpdated(populateVoiceSelect);
 voiceEngine.onSpeakingChange((speaking) => {
   ambientMusic.setDucked(speaking);
+});
+voiceEngine.onPiperStatusChange((st) => {
+  if (els.piperStatusText && st?.message) {
+    els.piperStatusText.textContent = st.message;
+  }
+  if (els.btnDownloadPiper) {
+    if (st.status === 'downloading') {
+      els.btnDownloadPiper.disabled = true;
+      els.btnDownloadPiper.textContent = `Téléchargement voix neurale… ${st.progress || 1} %`;
+    } else if (st.status === 'ready') {
+      els.btnDownloadPiper.disabled = false;
+      els.btnDownloadPiper.textContent = '✓ Voix neurale française prête (hors ligne) — Tester';
+    } else {
+      els.btnDownloadPiper.disabled = false;
+      els.btnDownloadPiper.textContent = 'Activer & télécharger la voix neurale (1 seul chargement)';
+    }
+  }
+  updateVoiceStatusDisplay();
 });
 renderHome();
 bindEvents();

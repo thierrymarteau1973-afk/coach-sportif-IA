@@ -13,15 +13,15 @@
   <title>Coach Sportif IA — Entraînement Vocal Confort Photophobe</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=9">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=9">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/styles.css?v=8">
+  <link rel="stylesheet" href="./css/styles.css?v=9">
 </head>
 <body>
   <div id="sr-live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -32,7 +32,7 @@
     <main id="view-home" class="view view--active" aria-label="Écran d'accueil Coach Sportif IA">
       <header class="top-header">
         <div class="brand">
-          <img src="./icons/icon.svg" alt="" class="brand__icon" width="48" height="48" aria-hidden="true">
+          <img src="./icons/icon.svg?v=9" alt="" class="brand__icon" width="48" height="48" aria-hidden="true">
           <div class="brand__text">
             <h1 class="brand__title">Coach Sportif IA</h1>
             <p class="brand__subtitle">Confort photophobe • Guidage vocal complet</p>
@@ -162,7 +162,7 @@
           </button>
 
           <!-- BAS-GAUCHE : 3. Musculation & Callisthénie (Haltère) -->
-          <button id="btn-module-strength" class="module-tile module-tile--strength" type="button" data-module="strength" aria-label="Musculation et callisthénie, 45 minutes : haltères, élastique aux poignets, chaise ou banc inclinable">
+          <button id="btn-module-strength" class="module-tile module-tile--strength" type="button" data-module="strength" aria-label="Musculation et callisthénie, 45 minutes : deux haltères, banc inclinable, tapis de sol et mur">
             <div class="module-tile__top">
               <span class="module-tile__duration">45 min</span>
               <span class="module-tile__done-dot" aria-hidden="true">✓</span>
@@ -183,7 +183,7 @@
 
             <div class="module-tile__bottom">
               <span class="module-tile__title">Musculation</span>
-              <span class="module-tile__meta" id="meta-strength">Haltères • Élastique • Banc</span>
+              <span class="module-tile__meta" id="meta-strength">2 Haltères • Banc • Mur</span>
             </div>
           </button>
 
@@ -243,13 +243,16 @@
         </button>
       </header>
 
-      <!-- Barre rapide Mains Libres (Micro) & Musique de fond subtile -->
-      <div class="session-audio-bar" aria-label="Commandes vocales mains libres et musique de fond">
+      <!-- Barre rapide Mains Libres (Micro), Musique de fond & Playlist -->
+      <div class="session-audio-bar" aria-label="Commandes vocales mains libres, musique de fond et playlist">
         <button id="btn-session-mic-toggle" class="btn-pill-toggle" type="button" aria-pressed="false">
           Micro mains libres : OFF
         </button>
         <button id="btn-session-music-toggle" class="btn-pill-toggle" type="button" aria-pressed="true">
-          Musique de fond : ON
+          Musique : ON
+        </button>
+        <button id="btn-session-playlist" class="btn-pill-toggle" type="button" aria-label="Ouvrir ma playlist musicale">
+          Ma Playlist ↗
         </button>
       </div>
       <p id="mic-hint-bar" class="mic-hint-bar" hidden>
@@ -453,8 +456,31 @@
           </div>
 
           <div class="form-field">
-            <label for="voice-select" class="form-field__label">Voix française disponible sur cet appareil :</label>
-            <select id="voice-select" class="select-accessible" aria-label="Choisir une voix française naturelle">
+            <label for="piper-voice-select" class="form-field__label">Voix Neurale Française Gratuite (Piper / GitHub — hors ligne) :</label>
+            <select id="piper-voice-select" class="select-accessible" aria-label="Choisir la voix neurale Piper française (féminine ou masculine)">
+              <optgroup label="Voix féminines">
+                <option value="fr_FR-siwis-medium">Siwis — Féminine neurale (Recommandée • ~60 Mo)</option>
+                <option value="fr_FR-upmc-medium">UPMC — Féminine neurale claire (~60 Mo)</option>
+                <option value="fr_FR-siwis-low">Siwis Légère — Féminine rapide (~25 Mo)</option>
+              </optgroup>
+              <optgroup label="Voix masculines">
+                <option value="fr_FR-tom-medium">Tom — Masculine neurale posée (~60 Mo)</option>
+                <option value="fr_FR-gilles-low">Gilles — Masculine neurale directe (~25 Mo)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <p id="piper-status-text" class="control-card__desc">
+            Voix neurale gratuite prête à être mise en cache localement (zéro clé API).
+          </p>
+
+          <button id="btn-download-piper" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+            Activer &amp; télécharger la voix neurale (1 seul chargement)
+          </button>
+
+          <div class="form-field">
+            <label for="voice-select" class="form-field__label">Voix de secours de l’appareil :</label>
+            <select id="voice-select" class="select-accessible" aria-label="Choisir une voix française de l’appareil">
               <option value="">Automatique (meilleure voix naturelle détectée)</option>
             </select>
           </div>
@@ -468,21 +494,22 @@
             </div>
           </div>
 
-          <button id="btn-test-voice" type="button" class="btn-secondary-wide btn-secondary-wide--accent">
+          <button id="btn-test-voice" type="button" class="btn-secondary-wide">
             Écouter la voix du Coach et le repère -5 s
           </button>
 
           <details class="studio-voice-drawer">
             <summary class="studio-voice-drawer__summary">
-              Voix humaine de studio (OpenAI TTS ou ElevenLabs — optionnel)
+              Moteur vocal avancé (Piper Neural, Système, OpenAI ou ElevenLabs)
             </summary>
             <div class="studio-voice-drawer__body">
               <p class="control-card__desc">
-                Pour une voix indiscernable d’un véritable coach humain sur tous vos appareils, connectez votre clé personnelle OpenAI ou ElevenLabs (stockée uniquement dans ce navigateur).
+                <strong>Piper Neural (GitHub)</strong> est activé par défaut gratuitement. Vous pouvez aussi basculer sur la voix système ou connecter une clé personnelle OpenAI / ElevenLabs.
               </p>
               <div class="level-steps" role="radiogroup" aria-label="Fournisseur vocal">
-                <button type="button" class="level-step-btn provider-btn" data-provider="system">Système fluide</button>
-                <button type="button" class="level-step-btn provider-btn" data-provider="openai">OpenAI TTS</button>
+                <button type="button" class="level-step-btn provider-btn" data-provider="piper">Piper Neural</button>
+                <button type="button" class="level-step-btn provider-btn" data-provider="system">Système</button>
+                <button type="button" class="level-step-btn provider-btn" data-provider="openai">OpenAI</button>
                 <button type="button" class="level-step-btn provider-btn" data-provider="elevenlabs">ElevenLabs</button>
               </div>
               <div id="ai-voice-config-fields" class="ai-voice-fields" hidden>
@@ -503,30 +530,73 @@
           </details>
         </section>
 
-        <!-- 2b. Musique de fond subtile & Pilotage vocal mains libres -->
+        <!-- 2b. Musique de fond libre de droits, Plateformes musicales & Pilotage vocal mains libres -->
         <section class="control-card" aria-labelledby="heading-ambiance">
-          <h3 id="heading-ambiance" class="control-card__title">Musique de fond &amp; Pilotage mains libres</h3>
-          <p class="control-card__desc">
-            Ambiances douces adaptées à chaque module (relaxante pour Mental &amp; Étirements, fluide pour Pilates, rythmée sobre pour Musculation). Le volume baisse automatiquement quand le coach parle.
+          <h3 id="heading-ambiance" class="control-card__title">Musique libre de droits, Plateformes &amp; Micro mains libres</h3>
+          <p id="music-source-summary" class="control-card__desc">
+            Musique libre de droits intégrée active (100 % hors ligne, audible sur smartphone). Le volume baisse automatiquement quand le coach parle.
           </p>
           <div class="settings-toggle-row">
             <button id="btn-pref-music" type="button" class="btn-secondary-wide" aria-pressed="true">Musique de fond : ACTIVÉE</button>
             <button id="btn-pref-mic" type="button" class="btn-secondary-wide" aria-pressed="false">Micro mains libres : DÉSACTIVÉ</button>
           </div>
+
+          <button id="btn-source-royalty-free" type="button" class="btn-secondary-wide btn-secondary-wide--accent" aria-pressed="true">
+            ✓ Musique libre de droits intégrée (100 % gratuite &amp; hors ligne)
+          </button>
+
           <div class="form-field">
-            <label for="music-volume-slider" class="form-field__label">Volume de la musique de fond (toujours discret) :</label>
-            <input id="music-volume-slider" class="level-slider" type="range" min="8" max="45" step="2" value="22" aria-label="Volume de la musique de fond">
+            <label for="music-volume-slider" class="form-field__label">Volume de la musique de fond (audible sur haut-parleur téléphone) :</label>
+            <input id="music-volume-slider" class="level-slider" type="range" min="15" max="90" step="5" value="50" aria-label="Volume de la musique de fond">
+          </div>
+
+          <button id="btn-test-music" type="button" class="btn-secondary-wide">
+            Écouter la musique libre de droits (6 secondes)
+          </button>
+
+          <div class="form-field">
+            <label class="form-field__label">Importer vos propres fichiers audio (MP3, M4A, WAV libres de droits) :</label>
+            <input id="input-local-music" type="file" accept="audio/*" multiple hidden>
+            <div class="settings-toggle-row">
+              <button id="btn-import-music" type="button" class="btn-secondary-wide">Choisir mes musiques (MP3 / WAV)</button>
+              <button id="btn-clear-local-music" type="button" class="btn-secondary-wide" hidden>Revenir à la musique libre de droits</button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="playlist-url-input" class="form-field__label">Ouvrir vos plateformes musicales abonnées (en arrière-plan pendant la séance) :</label>
+            <div class="level-steps" role="group" aria-label="Plateformes musicales ligne 1">
+              <button type="button" class="level-step-btn platform-btn" data-url="https://music.youtube.com/">YouTube Music</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://open.spotify.com/">Spotify</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://www.deezer.com/">Deezer</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://music.apple.com/">Apple Music</button>
+            </div>
+            <div class="level-steps" role="group" aria-label="Plateformes musicales ligne 2" style="margin-top: 8px;">
+              <button type="button" class="level-step-btn platform-btn" data-url="https://music.amazon.fr/">Amazon Music</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://play.qobuz.com/">Qobuz</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://listen.tidal.com/">Tidal</button>
+              <button type="button" class="level-step-btn platform-btn" data-url="https://soundcloud.com/">SoundCloud</button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="playlist-url-input" class="form-field__label">Lien direct de votre playlist favorite (mémorisé localement) :</label>
+            <input id="playlist-url-input" type="url" class="input-accessible" placeholder="Collez un lien YouTube Music, Spotify, Deezer, Apple Music, Amazon Music, Qobuz…">
+            <div class="settings-toggle-row">
+              <button id="btn-save-playlist-url" type="button" class="btn-secondary-wide">Enregistrer ma playlist</button>
+              <button id="btn-open-saved-playlist" type="button" class="btn-secondary-wide btn-secondary-wide--accent">Lancer ma playlist ↗</button>
+            </div>
           </div>
         </section>
 
         <!-- 3. Support Musculation / Callisthénie -->
         <section class="control-card" aria-labelledby="heading-support">
-          <h3 id="heading-support" class="control-card__title">Support Musculation &amp; Callisthénie</h3>
-          <p class="control-card__desc">Choisissez votre support (en plus des haltères et de l’élastique aux poignets).</p>
+          <h3 id="heading-support" class="control-card__title">Matériel Musculation &amp; Callisthénie</h3>
+          <p class="control-card__desc">Votre équipement : 2 haltères, banc inclinable, tapis de sol et mur disponible (zéro élastique).</p>
           <div class="level-steps" role="radiogroup" aria-labelledby="heading-support">
-            <button type="button" class="level-step-btn support-btn" data-support="both" id="btn-support-both">Chaise + Banc</button>
-            <button type="button" class="level-step-btn support-btn" data-support="chair" id="btn-support-chair">Chaise seule</button>
+            <button type="button" class="level-step-btn support-btn" data-support="both" id="btn-support-both">Banc + Mur + Tapis</button>
             <button type="button" class="level-step-btn support-btn" data-support="bench" id="btn-support-bench">Banc inclinable</button>
+            <button type="button" class="level-step-btn support-btn" data-support="chair" id="btn-support-chair">Chaise / Mur</button>
           </div>
         </section>
 
@@ -543,6 +613,6 @@
     </section>
   </div>
 
-  <script type="module" src="./js/app.js?v=8"></script>
+  <script type="module" src="./js/app.js?v=13"></script>
 </body>
 </html>

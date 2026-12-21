@@ -1,15 +1,15 @@
-const CACHE_NAME = 'coach-sportif-ia-v8';
+const CACHE_NAME = 'coach-sportif-ia-v13';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=8',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './js/app.js?v=8',
+  './css/styles.css?v=9',
+  './icons/icon.svg?v=9',
+  './icons/icon-192.png?v=9',
+  './icons/icon-512.png?v=9',
+  './icons/icon-maskable-512.png?v=9',
+  './js/app.js?v=13',
   './js/storage.js',
   './js/voice.js',
   './js/voice-commands.js',
@@ -47,12 +47,17 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) {
-    // Network-first for external assets (e.g. fonts), fallback gracefully if offline
+    // Les modèles ONNX Piper sont stockés nativement dans OPFS par vits-web : ne pas les dupliquer dans le cache SW
+    if (url.hostname.includes('huggingface.co') || url.pathname.endsWith('.onnx')) {
+      return;
+    }
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
           return response;
         })
         .catch(() => caches.match(event.request))
@@ -60,8 +65,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with HTTP cache revalidation so online users always get fresh CSS/JS/HTML,
-  // with full offline fallback to the precached shell
+  // Network-first avec revalidation pour obtenir immédiatement les nouvelles mises à jour en ligne,
+  // et bascule 100 % hors ligne sur le cache local si pas de réseau
   event.respondWith(
     fetch(event.request, { cache: 'no-cache' })
       .then((response) => {

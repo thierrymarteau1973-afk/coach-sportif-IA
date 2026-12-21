@@ -42,7 +42,7 @@ export const MODULES = [
     durationMin: 45,
     durationSec: 2700,
     tone: 'energetic',
-    summary: 'Haltères, élastique poignets, chaise ou banc inclinable',
+    summary: 'Haltères, chaise ou banc inclinable',
     nextModuleId: 'stretching'
   },
   {
@@ -341,19 +341,20 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
 
   let filtered = filterByProfileAndLevel(STRENGTH_EXERCISES, profileMode, level);
 
-  // Filtrage souple selon la préférence chaise / banc inclinable (toujours compatible haltères & élastique poignets)
+  // Filtrage souple selon le matériel (2 haltères, banc inclinable, tapis de sol, mur)
   if (supportPreference === 'chair') {
     filtered = filtered.filter((ex) =>
       !ex.equipmentTags.includes('incline_bench') ||
       ex.equipmentTags.includes('chair') ||
-      ex.equipmentTags.includes('dumbbells')
+      ex.equipmentTags.includes('dumbbells') ||
+      ex.equipmentTags.includes('wall')
     );
   } else if (supportPreference === 'bench') {
     filtered = filtered.filter((ex) =>
       !ex.equipmentTags.includes('chair') ||
       ex.equipmentTags.includes('incline_bench') ||
       ex.equipmentTags.includes('dumbbells') ||
-      ex.equipmentTags.includes('wrist_band')
+      ex.equipmentTags.includes('wall')
     );
   }
 
@@ -381,10 +382,10 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
   const chosenWarmups = pickFresh(warmups, 2, effectiveRecent, used);
   chosenWarmups.forEach((e) => used.add(e.id));
 
-  // Garantit la présence d'au moins 1 exercice élastique aux poignets, 1 haltères, et 1 callisthénie
-  const wristBandPool = uppers.filter((e) => e.equipmentTags.includes('wrist_band'));
-  const forcedBand = pickFresh(wristBandPool, 1, effectiveRecent, used);
-  forcedBand.forEach((e) => used.add(e.id));
+  // Garantit un équilibre complet 2 haltères + callisthénie (banc inclinable, tapis, mur)
+  const dumbbellUpperPool = uppers.filter((e) => e.equipmentTags.includes('dumbbells'));
+  const forcedDumbbell = pickFresh(dumbbellUpperPool, 1, effectiveRecent, used);
+  forcedDumbbell.forEach((e) => used.add(e.id));
 
   const primaryFocus = dominance;
   const secondaryFocus = dominance === 'upper' ? 'lower' : 'upper';
@@ -393,7 +394,7 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
   const secondaryTarget = Math.floor(config.mainSlots * 0.35);
   const coreTarget = Math.max(2, config.mainSlots - primaryTarget - secondaryTarget);
 
-  let selUpper = [...forcedBand];
+  let selUpper = [...forcedDumbbell];
   let selLower = [];
 
   if (primaryFocus === 'upper') {
@@ -507,10 +508,10 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
 
   const finalTotal = steps.reduce((acc, st) => acc + st.prepDuration + st.workDuration + st.restAfter, 0);
   const supportText = supportPreference === 'chair'
-    ? 'Chaise stable'
+    ? 'Chaise, tapis & mur'
     : supportPreference === 'bench'
-      ? 'Banc inclinable'
-      : 'Chaise ou Banc inclinable';
+      ? 'Banc inclinable, tapis & mur'
+      : 'Banc inclinable, tapis & mur';
 
   return {
     moduleId: 'strength',
@@ -523,7 +524,7 @@ function generateStrengthSession(state, forceAlternateSeed = 0) {
     profileMode,
     dominance,
     dominanceLabel: dominance === 'upper' ? 'Haut du corps prioritaire' : 'Bas du corps prioritaire',
-    equipmentSummary: `Haltères • Élastique poignets • ${supportText}`,
+    equipmentSummary: `2 Haltères • ${supportText}`,
     sourceRef: 'Préparation Physique Civile & Militaire — Force Fonctionnelle, Tempo & Callisthénie',
     totalDurationSec: finalTotal,
     uniqueExerciseIds: Array.from(used),

@@ -10,6 +10,16 @@
  * - Repères acoustiques harmoniques doux anti-sursaut + Screen Wake Lock
  */
 
+const VITS_WEB_CDN_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm';
+
+export const PIPER_FRENCH_VOICES = [
+  { id: 'fr_FR-siwis-medium', gender: 'female', label: 'Siwis — Voix féminine neurale (Recommandée)', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-upmc-medium', gender: 'female', label: 'UPMC — Voix féminine neurale claire', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-siwis-low', gender: 'female', label: 'Siwis Légère — Voix féminine rapide', sizeHint: '~25 Mo' },
+  { id: 'fr_FR-tom-medium', gender: 'male', label: 'Tom — Voix masculine neurale posée', sizeHint: '~60 Mo' },
+  { id: 'fr_FR-gilles-low', gender: 'male', label: 'Gilles — Voix masculine neurale directe', sizeHint: '~25 Mo' }
+];
+
 const NEURAL_VOICE_PATTERNS = [
   /microsoft.*(vivienne|r[eé]my|denise|henri|eloise|alain|brigitte|celeste|claude|jerome|josephine|maurice|yves).*natural/i,
   /natural|neural|wavenet|studio|chirp|multilingual/i,
@@ -30,7 +40,8 @@ class VoiceCoachEngine {
     this.soundEnabled = true;
     this.speedMultiplier = 1.0;
     this.preferredVoiceURI = '';
-    this.voiceProvider = 'system'; // 'system' | 'openai' | 'elevenlabs'
+    this.voiceProvider = 'piper'; // 'piper' | 'system' | 'openai' | 'elevenlabs'
+    this.piperVoiceId = 'fr_FR-siwis-medium';
     this.aiVoiceKey = '';
     this.aiVoicePreset = 'coral';
 
@@ -47,11 +58,121 @@ class VoiceCoachEngine {
     this._voicesListeners = new Set();
     this._speakingListeners = new Set();
 
+    // État moteur neural GitHub Piper (@diffusionstudio/vits-web)
+    this._piperLibPromise = null;
+    this._piperReadyVoices = new Set();
+    this._piperDownloading = false;
+    this._piperAutoAttempted = false;
+    this._piperStatus = { status: 'idle', progress: 0, voiceId: this.piperVoiceId, message: 'Voix neurale prête à télécharger (100 % gratuite & hors ligne)' };
+    this._piperStatusListeners = new Set();
+
     this._initVoices();
   }
 
   onSpeakingChange(listener) {
     this._speakingListeners.add(listener);
+  }
+
+  onPiperStatusChange(listener) {
+    this._piperStatusListeners.add(listener);
+    listener(this._piperStatus);
+  }
+
+  _emitPiperStatus(patch) {
+    this._piperStatus = { ...this._piperStatus, ...patch };
+    this._piperStatusListeners.forEach((fn) => {
+      try { fn(this._piperStatus); } catch { /* ignore */ }
+    });
+  }
+
+  async _loadPiperLib() {
+    if (typeof window === 'undefined') return null;
+    if (!this._piperLibPromise) {
+      this._piperLibPromise = import(VITS_WEB_CDN_URL).catch((err) => {
+        this._piperLibPromise = null;
+        throw err;
+      });
+    }
+    return this._piperLibPromise;
+  }
+
+  async refreshPiperStored() {
+    if (typeof window === 'undefined' || !navigator.storage?.getDirectory) return false;
+    try {
+      const lib = await this._loadPiperLib();
+      if (!lib || typeof lib.stored !== 'function') return false;
+      const list = await lib.stored();
+      if (Array.isArray(list)) {
+        list.forEach((id) => this._piperReadyVoices.add(id));
+      }
+      if (this._piperReadyVoices.has(this.piperVoiceId)) {
+        const meta = PIPER_FRENCH_VOICES.find((v) => v.id === this.piperVoiceId);
+        this._emitPiperStatus({
+          status: 'ready',
+          progress: 100,
+          voiceId: this.piperVoiceId,
+          message: `Voix neurale active en cache local : ${meta ? meta.label : this.piperVoiceId}`
+        });
+        return true;
+      }
+    } catch {
+      // Silencieux si hors ligne ou CDN inaccessible
+    }
+    return false;
+  }
+
+  async downloadPiperVoice(voiceId = this.piperVoiceId) {
+    if (typeof window === 'undefined') return false;
+    if (this._piperReadyVoices.has(voiceId)) {
+      const meta = PIPER_FRENCH_VOICES.find((v) => v.id === voiceId);
+      this._emitPiperStatus({
+        status: 'ready',
+        progress: 100,
+        voiceId,
+        message: `Voix neurale active en cache local : ${meta ? meta.label : voiceId}`
+      });
+      return true;
+    }
+    if (this._piperDownloading) return false;
+    this._piperDownloading = true;
+    this._emitPiperStatus({
+      status: 'downloading',
+      progress: 1,
+      voiceId,
+      message: 'Téléchargement de la voix neurale française en cours (1 %)...'
+    });
+
+    try {
+      const lib = await this._loadPiperLib();
+      await lib.download(voiceId, (prog) => {
+        const pct = prog && prog.total > 0 ? Math.min(99, Math.max(1, Math.round((prog.loaded / prog.total) * 100))) : 50;
+        this._emitPiperStatus({
+          status: 'downloading',
+          progress: pct,
+          voiceId,
+          message: `Téléchargement de la voix neurale française : ${pct} % (mise en cache hors ligne)...`
+        });
+      });
+      this._piperReadyVoices.add(voiceId);
+      const meta = PIPER_FRENCH_VOICES.find((v) => v.id === voiceId);
+      this._emitPiperStatus({
+        status: 'ready',
+        progress: 100,
+        voiceId,
+        message: `Voix neurale française prête (100 % hors ligne) : ${meta ? meta.label : voiceId}`
+      });
+      return true;
+    } catch (err) {
+      this._emitPiperStatus({
+        status: 'error',
+        progress: 0,
+        voiceId,
+        message: 'Téléchargement neural indisponible hors connexion — voix système fluide utilisée automatiquement.'
+      });
+      return false;
+    } finally {
+      this._piperDownloading = false;
+    }
   }
 
   _setSpeaking(flag) {
@@ -147,6 +268,9 @@ class VoiceCoachEngine {
   }
 
   isUsingLegacyRoboticVoice() {
+    if (this.voiceProvider === 'piper' && this._piperReadyVoices.has(this.piperVoiceId)) {
+      return false;
+    }
     if ((this.voiceProvider === 'openai' || this.voiceProvider === 'elevenlabs') && this.aiVoiceKey) {
       return false;
     }
@@ -155,6 +279,13 @@ class VoiceCoachEngine {
   }
 
   getActiveVoiceLabel() {
+    if (this.voiceProvider === 'piper') {
+      const meta = PIPER_FRENCH_VOICES.find((v) => v.id === this.piperVoiceId);
+      const ready = this._piperReadyVoices.has(this.piperVoiceId);
+      return ready
+        ? `Voix Neurale Piper — ${meta ? meta.label : this.piperVoiceId} (Hors ligne)`
+        : `Voix Neurale Piper — ${meta ? meta.label : this.piperVoiceId} (téléchargement auto au 1er lancement)`;
+    }
     if (this.voiceProvider === 'openai' && this.aiVoiceKey) {
       return `Voix IA Studio OpenAI (${this.aiVoicePreset})`;
     }
@@ -169,7 +300,7 @@ class VoiceCoachEngine {
     return 'Synthèse française automatique';
   }
 
-  configure({ voiceEnabled, soundEnabled, speechSpeed, voiceURI, voiceProvider, aiVoiceKey, aiVoicePreset }) {
+  configure({ voiceEnabled, soundEnabled, speechSpeed, voiceURI, voiceProvider, piperVoiceId, aiVoiceKey, aiVoicePreset }) {
     if (typeof voiceEnabled === 'boolean') this.voiceEnabled = voiceEnabled;
     if (typeof soundEnabled === 'boolean') this.soundEnabled = soundEnabled;
     if (typeof speechSpeed === 'number') this.speedMultiplier = speechSpeed;
@@ -178,8 +309,14 @@ class VoiceCoachEngine {
       this._resolveSelectedVoice();
     }
     if (typeof voiceProvider === 'string') this.voiceProvider = voiceProvider;
+    if (typeof piperVoiceId === 'string' && piperVoiceId) {
+      this.piperVoiceId = piperVoiceId;
+    }
     if (typeof aiVoiceKey === 'string') this.aiVoiceKey = aiVoiceKey.trim();
     if (typeof aiVoicePreset === 'string') this.aiVoicePreset = aiVoicePreset;
+    if (this.voiceProvider === 'piper') {
+      this.refreshPiperStored();
+    }
   }
 
   unlockAudio() {
@@ -351,6 +488,25 @@ class VoiceCoachEngine {
 
     const token = this._speechToken;
 
+    if (this.voiceProvider === 'piper') {
+      if (this._piperReadyVoices.has(this.piperVoiceId)) {
+        this._speakWithPiperNeural(text, tone, token, onEnd).catch(() => {
+          if (token === this._speechToken) {
+            this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
+          }
+        });
+        return;
+      }
+      // Si la voix neurale n'est pas encore en cache local, lance son téléchargement en arrière-plan
+      // tout en parlant immédiatement sans silence via la voix système.
+      if (!this._piperAutoAttempted && !this._piperDownloading) {
+        this._piperAutoAttempted = true;
+        this.downloadPiperVoice(this.piperVoiceId).catch(() => {});
+      }
+      this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
+      return;
+    }
+
     if ((this.voiceProvider === 'openai' || this.voiceProvider === 'elevenlabs') && this.aiVoiceKey) {
       this._speakWithStudioAI(text, tone, token, onEnd).catch(() => {
         if (token === this._speechToken) {
@@ -361,6 +517,93 @@ class VoiceCoachEngine {
     }
 
     this._speakWithNaturalSystemVoice(text, tone, token, onEnd);
+  }
+
+  async _synthesizePiperSentence(lib, voiceId, phrase) {
+    const cacheKey = `piper:${voiceId}:${phrase}`;
+    const cached = this._aiAudioCache.get(cacheKey);
+    if (cached) return cached;
+
+    const wavBlob = await lib.predict({ text: phrase, voiceId });
+    const objectUrl = URL.createObjectURL(wavBlob);
+
+    if (this._aiAudioCache.size > 64) {
+      const oldestKey = this._aiAudioCache.keys().next().value;
+      URL.revokeObjectURL(this._aiAudioCache.get(oldestKey));
+      this._aiAudioCache.delete(oldestKey);
+    }
+    this._aiAudioCache.set(cacheKey, objectUrl);
+    return objectUrl;
+  }
+
+  async _speakWithPiperNeural(text, tone, token, onEnd) {
+    const phrases = this._segmentIntoBreathPhrases(text);
+    if (phrases.length === 0) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    const lib = await this._loadPiperLib();
+    if (!lib || typeof lib.predict !== 'function') {
+      throw new Error('Piper library unavailable');
+    }
+
+    const voiceId = this.piperVoiceId || 'fr_FR-siwis-medium';
+    const baseRate = tone === 'calm' ? 0.94 : tone === 'gentle' ? 0.96 : tone === 'alert' ? 1.04 : 1.0;
+    const playbackRate = Math.min(1.18, Math.max(0.84, baseRate * this.speedMultiplier));
+    const pauseBetweenMs = tone === 'calm' ? 280 : tone === 'gentle' ? 200 : 110;
+
+    let nextPromise = this._synthesizePiperSentence(lib, voiceId, phrases[0]);
+    this._setSpeaking(true);
+
+    try {
+      for (let i = 0; i < phrases.length; i += 1) {
+        if (token !== this._speechToken) return;
+
+        const currentUrl = await nextPromise;
+        if (token !== this._speechToken) return;
+
+        // Pré-synthèse en parallèle de la phrase suivante pendant la lecture de la phrase courante
+        if (i + 1 < phrases.length) {
+          nextPromise = this._synthesizePiperSentence(lib, voiceId, phrases[i + 1]).catch(() => null);
+        }
+
+        const audio = new Audio(currentUrl);
+        audio.playbackRate = playbackRate;
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+        this._activeAudioEl = audio;
+
+        await new Promise((resolve, reject) => {
+          audio.onended = resolve;
+          audio.onerror = reject;
+          audio.play().catch(reject);
+        });
+
+        if (token !== this._speechToken) return;
+        this._activeAudioEl = null;
+
+        if (i + 1 < phrases.length) {
+          await new Promise((resolve) => {
+            const tid = setTimeout(() => {
+              this._pauseTimers.delete(tid);
+              resolve();
+            }, pauseBetweenMs);
+            this._pauseTimers.add(tid);
+          });
+        }
+      }
+
+      if (token === this._speechToken) {
+        this._setSpeaking(false);
+        if (onEnd) onEnd();
+      }
+    } catch (err) {
+      if (token === this._speechToken) {
+        this._activeAudioEl = null;
+        this._setSpeaking(false);
+      }
+      throw err;
+    }
   }
 
   _speakWithNaturalSystemVoice(text, tone, token, onEnd) {
